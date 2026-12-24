@@ -54,11 +54,11 @@ The bundled mannequin, turned into Ebbrock's tide diver. A measurement showed th
 | Part | What it does |
 | --- | --- |
 | [`SKILL.md`](letadev/SKILL.md) | The method: three passes, from complaint to cause, the work loop, a delivery checklist |
-| [`references/`](letadev/references) | 13 guides: one-prompt workflow, living animation, parkour and rooftops, animation sources and licences, craft, care, visual detail, game feel, smoothness, sound, gameplay, test bench, Godot 4 |
+| [`references/`](letadev/references) | 14 guides: one-prompt workflow, living animation, parkour and rooftops, realistic film quality, animation sources and licences, craft, care, visual detail, game feel, smoothness, sound, gameplay, test bench, Godot 4 |
 | [`assets/human.glb`](letadev/assets) | Skinned mannequin with 16 clips, 986 KB, CC0 |
 | [`assets/character.js`](letadev/assets/character.js) | Character controller for three.js: foot locking, stride warping, interruptible transitions, lean from acceleration |
-| [`assets/parkour.js`](letadev/assets/parkour.js) | Parkour on top of it: vault, climb, wall run, slide, leap, catch, drop, roll. With `human_parkour.glb` (14 clips, 919 KB, CC0) |
-| [`scripts/`](letadev/scripts) | 12 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
+| [`assets/parkour.js`](letadev/assets/parkour.js) | Parkour on top of it: vault, climb, wall run, slide, leap, catch, drop, roll and six flips. With `human_parkour.glb` (14 clips, 919 KB, CC0) |
+| [`scripts/`](letadev/scripts) | 13 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
 
 The motion pack at a glance:
 

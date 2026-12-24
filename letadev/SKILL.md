@@ -1,6 +1,6 @@
 ---
 name: letadev
-description: A working method that takes game and animation requests from a single prompt to a finished, finely crafted, creative result. Includes a ready human model, commercially usable animation clips, a tested character controller, a rooftop parkour system (vault, climb, wall run, slide, leap, roll) and measuring scripts. Start with this skill whenever you build, fix or review a game, character, walk, run, jump, parkour, climbing, combat, vehicle, effect, menu, camera, sound, graphics or performance work, even if the request is one sentence ("make a walking man", "make a 3D game"). Also use it for questions about animation sources, mocap, Mixamo, licences or retargeting, for trailers, and when the user says things like "too plain", "no detail", "lazy", "puppet-like", "toy-like", "feet are sliding", "hands go through the body", "running has no weight", "it jitters" or "it stutters". Works for Godot, Unity, Unreal and the web.
+description: A working method that takes game and animation requests from a single prompt to a finished, finely crafted, creative result. Includes a ready human model, commercially usable animation clips, a tested character controller, a rooftop parkour system (vault, climb, wall run, slide, flips, roll) and measuring scripts. Start with this skill whenever you build, fix or review a game, character, walk, run, jump, parkour, climbing, combat, vehicle, effect, menu, camera, sound, graphics or performance work, even if the request is one sentence ("make a walking man", "make a 3D game"). Also use it for questions about animation sources, mocap, Mixamo, licences or retargeting, for trailers, or a realistic clip "like this video", and when the user says things like "too plain", "no detail", "lazy", "puppet-like", "toy-like", "feet are sliding", "hands go through the body", "running has no weight", "it jitters" or "it stutters". Works for Godot, Unity, Unreal and the web.
 ---
 
 # Letadev: game making
@@ -71,6 +71,7 @@ Users describe the feeling, not the cause. Don't patch the surface ("I raised th
 | Running isn't felt | Body doesn't answer acceleration, bounce phase is wrong, ground and camera don't show speed | [game feel](references/game-feel.md), "sense of speed" |
 | Moves don't connect, hands float over edges, vault looks like a teleport | Clip not bent to the edge, speed not handed over | [parkour](references/parkour.md) |
 | Motion is right but thin | Only the main action exists; no gaze, no delay, no answer | [living animation](references/living-animation.md), "detail in layers" |
+| Not like the video I sent, not realistic | The reference was never broken down; flat light, clean surfaces, no blur | [realistic film](references/realistic-film.md) |
 | It jitters | Physics step and drawn frame don't agree | [smoothness](references/smoothness.md) |
 | It stutters, hitches | Isolated long frames: loading, shaders, memory | [smoothness](references/smoothness.md) |
 | Sound isn't realistic | Single-tone synthesis, always the same sample, no distance | [sound](references/sound.md) |
@@ -121,6 +122,7 @@ Open by topic. For new work read the first two in full; for humanoid motion the 
 - [Living animation](references/living-animation.md): the logic of motion, build order, example, springs, contact, parts that do a job
 - [Animation sources](references/animation-sources.md): bundled pack, libraries and licences, measuring clips, retargeting, walk and run numbers, controller
 - [Parkour and city rooftops](references/parkour.md): move set, seeing obstacles, bending clips to edges, flow, rooftop measures, camera, traps
+- [Realistic film quality](references/realistic-film.md): reading a reference video, smooth motion, dressed body, follow camera, daylight, surfaces, render time
 - [Craft](references/craft.md): finding the idea, six passes, joins, example, criticising your own work
 - [Care](references/care.md): forms of laziness, causes, cures; care in large and long jobs
 - [Visual detail](references/visual-detail.md): layers, material, light, placement, measuring emptiness, damage, production line
@@ -141,6 +143,7 @@ Most of these don't do the work, they **show** the result, so that you look inst
 | `scripts/clip_extract.py` | Takes only the clips you need from a big pack and writes a small GLB |
 | `scripts/character_test.js` | Foot sliding, ground penetration, pops and frame pictures for `character.js` (Node, Playwright, `three`) |
 | `scripts/parkour_test.js` | Fixed and random rooftop courses for `parkour.js`: finished runs, hand contact, wall penetration, speed jumps, pops |
+| `scripts/figure.py` | Dresses the mannequin (skin, clothes, shoes, bag) in Blender and bakes it for motion blur |
 | `scripts/contact_sheet.py` | All drawings at one size on one page: plain and look-alike ones stand out |
 | `scripts/plainness.py` | Share of empty surface per drawing, plainest first |
 | `scripts/film.sh`, `scripts/film_strip.py` | Film of a motion and its frame strip, optionally old and new stacked |
