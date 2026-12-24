@@ -1,0 +1,4 @@
+human.glb: "Universal Animation Library" (Standard) by Quaternius
+Source:  https://quaternius.com/packs/universalanimationlibrary.html
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Changes: 16 clips were selected with scripts/clip_extract.py, constant channels were dropped, rotations are stored in 16 bits.
