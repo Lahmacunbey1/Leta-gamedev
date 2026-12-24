@@ -1,8 +1,9 @@
-// Skinned character controller for three.js (tested with r180). It measures the clips itself; speed, phase and foot contact are never typed land.
+// Skinned character controller for three.js (tested with r180). It measures the clips itself; speed, phase and foot contact are never typed in.
 //   const c = new Character(THREE, gltf, { walk: 'Walk_Loop', run: 'Sprint_Loop', idle: 'Idle_Loop' }); scene.add(c.root);
 //   every frame: c.update(dt, { x, z, run, jump })     x,z: wanted world direction (length 0–1)      one-shot: c.play('Punch_Cross')
 //   c.onEvent = (name, pos, power) => …   'step' | 'jump' | 'land' | 'done'   attach dust, sound and shake here
-// Conventions: +Y up, model faces +Z. For another skeleton pass its bone names land `bones`.
+//   c.drive = {clip, t, x, y, z, yaw, speed, pitch, hands} lets another script move the body (parkour.js does); null gives control back
+// Conventions: +Y up, model faces +Z. For another skeleton pass its bone names in `bones`.
 const { min, max, abs, exp, hypot, atan2, sin, cos, PI, sqrt } = Math;
 const clamp = (x, a, b) => min(b, max(a, x)), ss = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), lerp = (a, b, t) => a + (b - a) * t;
 const wrap = a => atan2(sin(a), cos(a)), spring = (o, target, f, s, dt) => { const w = 2 * PI * f, n = Math.ceil(dt * 120), h = dt / n; for (let i = 0; i < n; i++) { o.v += (-2 * s * w * o.v - w * w * (o.x - target)) * h; o.x += o.v * h } return o.x };
@@ -15,7 +16,8 @@ export class Character {
     this.k = {}; for (const [a, n] of Object.entries({ ...NAMES, ...s.bones })) { const b = this.model.getObjectByName(T.PropertyBinding.sanitizeNodeName(n)); if (!b) throw new Error('missing bone: ' + n); this.k[a] = b }
     this.boneList = []; this.model.traverse(o => { if (o.isBone) this.boneList.push(o); if (o.isMesh) o.frustumCulled = false });
     this.mx = new T.AnimationMixer(this.model); this.a = {};
-    for (const c of gltf.animations) { const a = this.mx.clipAction(c); a.play(); a.setEffectiveWeight(0); this.a[c.name] = a }
+    this.rootMotion = {};                                                    // clips named _RM: their travel is taken out and handed to whoever drives them
+    for (let c of gltf.animations) { const j = c.tracks.findIndex(t => t.name === 'root.position'); if (/_RM$/.test(c.name) && j >= 0) { const e = c.tracks[j].createInterpolant(); this.rootMotion[c.name] = t => { const p = e.evaluate(t); return { up: p[1], fwd: p[2] } }; c = c.clone(); c.tracks.splice(j, 1) } const a = this.mx.clipAction(c); a.play(); a.setEffectiveWeight(0); this.a[c.name] = a }
     for (const x of ['idle', 'walk', 'run', 'takeoff', 'air', 'land']) if (!this.a[this.s[x]]) throw new Error('missing clip: ' + this.s[x]);
     const V = () => new T.Vector3(), Q = () => new T.Quaternion(); this.v = [...Array(9)].map(V); this.q = [...Array(5)].map(Q);
     this.last = this.boneList.map(Q); this.raw = this.boneList.map(Q); this.rawHips = V(); this.ext = this.boneList.map(Q); this.wv = this.boneList.map(V); this.kp = [V(), V(), V(), V()]; this.gt = 9; this.gs = .2;
@@ -36,13 +38,15 @@ export class Character {
   }
   #transition(duration) { this.gt = 0; this.gs = duration; this.ext.forEach((q, i) => q.copy(this.last[i])) }     // the old pose keeps moving and melts into the new one ("dead blending")
   play(name, { speed = 1, fadeIn = .18, fadeOut = .22, start = 0, end = 1, lockMove = true } = {}) { if (!this.a[name]) throw new Error('missing clip: ' + name); if (this.state !== 'floor') return false; this.action = { name, speed, fadeOut, t: start * this.a[name].getClip().duration, end: end * this.a[name].getClip().duration, lockMove }; this.#transition(fadeIn); return true }
-  get busy() { return !!this.action }
+  get busy() { return !!this.action || !!this.drive }
+  blend(duration = .15) { this.#transition(duration) }
 
   update(dt, g = {}) {
-    if (!(dt > 0)) return; dt = min(dt, .05); g = { ...g, x: g.x || 0, z: g.z || 0 }; const { s, a, gait, root, k } = this, m = min(1, hypot(g.x, g.z)), onFloor = this.state === 'floor', v0 = this.speed, yaw0 = this.yaw;
-    // speed and heading: what action wanted, then mass
+    if (!(dt > 0)) return; dt = min(dt, .05); g = { ...g, x: g.x || 0, z: g.z || 0 }; const { s, a, gait, root, k } = this, m = min(1, hypot(g.x, g.z)), D_ = this.drive, onFloor = !D_ && this.state === 'floor', v0 = this.speed, yaw0 = this.yaw;
+    if (D_) { this.state = 'drive'; this.action = null; for (const f of this.feet) { f.locked = false; f.down = false } } else if (this.state === 'drive') this.state = 'floor';
+    // speed and heading: what is wanted, then mass
     const want = this.action?.lockMove ? 0 : m < .08 ? 0 : (g.run ? s.runSpeed : s.walkSpeed) * m;
-    if (m >= .08 && !this.action?.lockMove) { const d = wrap(atan2(g.x, g.z) - this.yaw), r = s.turn * (onFloor ? lerp(1, .55, ss(this.speed / s.runSpeed)) : .25) * dt; this.yaw += clamp(d * min(1, dt * 12), -r, r); this.speed *= 1 - .6 * dt * 6 * ss((abs(d) - .8) / 1.6) }
+    if (!D_ && m >= .08 && !this.action?.lockMove) { const d = wrap(atan2(g.x, g.z) - this.yaw), r = s.turn * (onFloor ? lerp(1, .55, ss(this.speed / s.runSpeed)) : .25) * dt; this.yaw += clamp(d * min(1, dt * 12), -r, r); this.speed *= 1 - .6 * dt * 6 * ss((abs(d) - .8) / 1.6) }
     if (onFloor) { const d = want - this.speed; this.speed += clamp(d, -s.brake * dt, s.accel * dt) }
     // jump
     if (g.jump) this.jumpAsk = .14; else this.jumpAsk = (this.jumpAsk || 0) - dt; this.t += dt;
@@ -50,20 +54,22 @@ export class Character {
     if (this.state === 'crouch' && this.t > .11) { this.state = 'flight'; this.t = 0; this.vy = sqrt(2 * 9.8 * s.jump * 1.35); this.duration = 2 * this.vy / (9.8 * 1.35); for (const f of this.feet) f.locked = false; this.#transition(.14); this.onEvent?.('jump', root.position, 1) }
     if (this.state === 'flight') { this.vy -= 9.8 * 1.35 * dt; this.y += this.vy * dt; const z = s.ground(root.position.x, root.position.z); if (this.y <= z && this.vy < 0) { const power = -this.vy; this.hard = clamp(power / 9, .3, 1); this.y = z; this.state = this.speed > .7 ? 'floor' : 'land'; this.t = 0; this.dip.v = -power * .55; this.phase = Math.round(this.phase * 2) / 2 + .02; this.#transition(this.state === 'land' ? .07 : .16); this.onEvent?.('land', root.position, power) } }
     if (this.state === 'land' && (this.t > .8 || want > .5 && this.t > .12)) { this.state = 'floor'; this.#transition(.25) }
-    root.position.x += sin(this.yaw) * this.speed * dt; root.position.z += cos(this.yaw) * this.speed * dt; root.rotation.y = this.yaw;
-    if (this.state !== 'flight') { const z = s.ground(root.position.x, root.position.z); this.y += (z - this.y) * (1 - exp(-14 * dt)) } root.position.y = this.y;
-    // clip blend: walk and run share one phase and stride follows speed, so feet at't slide
+    if (D_) { root.position.x = D_.x; root.position.z = D_.z; this.y = D_.y; this.yaw = D_.yaw; this.speed = D_.speed }
+    else root.position.x += sin(this.yaw) * this.speed * dt; if (!D_) root.position.z += cos(this.yaw) * this.speed * dt; root.rotation.y = this.yaw;
+    if (this.state !== 'flight' && !D_) { const z = s.ground(root.position.x, root.position.z); this.y += (z - this.y) * (1 - exp(-14 * dt)) } root.position.y = this.y;
+    // clip blend: walk and run share one phase and stride follows speed, so feet don't slide
     const Y = gait.walk, K = gait.run, w = clamp((this.speed - Y.speed * 1.15) / (K.speed - Y.speed * 1.15), 0, 1), kw = ss(w * 1.35), cycle0 = lerp(Y.stride, K.stride, kw), natural = this.speed * 120 / lerp(s.cadence, s.cadence + 25, ss((this.speed - 4) / 4));
-    const cycle = lerp(cycle0, clamp(natural, cycle0 * .68, cycle0 * 1.1), kw); this.ratio = cycle / cycle0;                                   // if the clip's stride action too long for this speed it action shortened and cadence stays human
-    const f0 = this.phase; if (this.state === 'floor' || this.state === 'crouch') this.phase += this.speed * dt / cycle; const mv = clamp(spring(this.mv, ss(this.speed / .55), 1.9, 1, dt), 0, 1);                       // idle/walk weight action spread over time, so hard braking doesn't pop
+    const cycle = lerp(cycle0, clamp(natural, cycle0 * .68, cycle0 * 1.1), kw); this.ratio = cycle / cycle0;                                   // if the clip's stride is too long for this speed it is shortened and cadence stays human
+    const f0 = this.phase; if (this.state === 'floor' || this.state === 'crouch') this.phase += this.speed * dt / cycle; const mv = clamp(spring(this.mv, ss(this.speed / .55), 1.9, 1, dt), 0, 1);                       // idle/walk weight is spread over time, so hard braking doesn't pop
     for (const x of Object.values(a)) x.setEffectiveWeight(0);
     const put = (name, t, wt) => { const x = a[name]; x.time = clamp(t, 0, x.getClip().duration - 1e-4); x.setEffectiveWeight(wt) }, at = (o) => ((this.phase + o.mid) % 1 + 1) % 1 * o.d; this.clock = (this.clock || 0) + dt;
-    if (this.action) { const i = this.action; i.t += dt * i.speed; put(i.name, i.t, 1); if (i.t >= i.end) { this.action = null; this.#transition(i.fadeOut); this.onEvent?.('done', root.position, 0) } }
+    if (D_) put(D_.clip, D_.t, 1);
+    else if (this.action) { const i = this.action; i.t += dt * i.speed; put(i.name, i.t, 1); if (i.t >= i.end) { this.action = null; this.#transition(i.fadeOut); this.onEvent?.('done', root.position, 0) } }
     else if (this.state === 'crouch') put(s.takeoff, this.t * 1.55, 1);
     else if (this.state === 'flight') put(s.takeoff, .17 + 1.1 * clamp(this.t / this.duration, 0, 1) ** 1.2, 1);
     else if (this.state === 'land') { put(s.land, .06 + this.t, this.hard); put(s.idle, this.clock % a[s.idle].getClip().duration, 1 - this.hard) }
     else { const L = a[s.idle].getClip().duration; put(s.idle, this.clock % L, 1 - mv); put(s.walk, at(Y), mv * (1 - kw)); put(s.run, at(K), mv * kw) }
-    // The mixer doesn't rewrite bones whose value action unchanged: added rotations would stay and pile up. Restore the raw pose first.
+    // The mixer doesn't rewrite bones whose value is unchanged: added rotations would stay and pile up. Restore the raw pose first.
     if (!this.first) { this.boneList.forEach((b, i) => b.quaternion.copy(this.raw[i])); k.hips.position.copy(this.rawHips) }
     this.mx.update(0); this.boneList.forEach((b, i) => this.raw[i].copy(b.quaternion)); this.rawHips.copy(k.hips.position);
     // transition: the old pose's velocity dies out, the new pose takes over
@@ -72,11 +78,27 @@ export class Character {
     B.forEach((b, i) => { if (this.gt >= this.gs) { q0.copy(b.quaternion).multiply(q2.copy(this.last[i]).invert()); if (q0.w < 0) q0.set(-q0.x, -q0.y, -q0.z, -q0.w); const n = 2 * Math.acos(min(1, q0.w)), z = sqrt(max(1e-12, 1 - q0.w * q0.w)); this.wv[i].set(q0.x, q0.y, q0.z).multiplyScalar(n > 1e-4 ? min(n / dt, 14) / z : 0) } this.last[i].copy(b.quaternion) });
     const kl = k.hips, H = this.kp; if (this.first) { H[0].copy(kl.position) } if (this.gt - dt < 1e-6 && !this.first) H[1].copy(H[0]); if (this.gt < this.gs && !this.first) kl.position.lerpVectors(H[1], this.v[0].copy(kl.position), al); H[0].copy(kl.position);
     // body: leans with acceleration, banks into turns; the landing dip dies on a spring
-    const acc = (this.speed - v0) / dt, omega = wrap(this.yaw - yaw0) / dt, yb = this.state === 'flight' ? 0 : 1;
-    this.lean.rotation.x = spring(this.yx, yb * clamp(acc * .03, -.2, .16), 2.2, .9, dt); this.lean.rotation.z = spring(this.yz, -yb * clamp(this.speed * omega / 9.8 * .8, -.3, .3), 2.4, 1, dt); spring(this.dip, 0, 2.6, .85, dt); this.lean.position.y = max(-.3, this.dip.x);
+    const acc = D_ ? 0 : (this.speed - v0) / dt, omega = wrap(this.yaw - yaw0) / dt, yb = this.state === 'flight' ? 0 : 1;
+    this.lean.rotation.x = spring(this.yx, D_ ? D_.pitch || 0 : yb * clamp(acc * .03, -.2, .16), D_ ? 4 : 2.2, .9, dt); this.lean.rotation.z = spring(this.yz, -yb * clamp(this.speed * omega / 9.8 * .8, -.3, .3), 2.4, 1, dt); spring(this.dip, 0, 2.6, .85, dt); this.lean.position.y = max(-.3, this.dip.x);
     const gaze = m >= .08 ? clamp(wrap(atan2(g.x, g.z) - this.yaw), -1, 1) * .55 : 0; spring(this.look, gaze, 2.5, 1, dt); if (abs(this.look.x) > 1e-3) { k.chest.rotateY(this.look.x * .35); k.head.rotateY(this.look.x * .65) }
     root.updateMatrixWorld(true);
-    this.#plantFeet(dt, f0, mv, kw, cycle); this.first = false;
+    if (D_) { for (const f of this.feet) f.offset.set(0, 0, 0); this.lowered = 0; if (D_.floor) { const low = min(...['footL', 'footR', 'toeL', 'toeR'].map(n => k[n].getWorldPosition(this.v[0]).y)) - D_.y - .012; if (low < 0) { this.lean.position.y -= low; root.updateMatrixWorld(true) } } this.#reach(D_, dt) } else { this.#plantFeet(dt, f0, mv, kw, cycle); if (this.feet.some(f => (f.up || 0) + (f.back || 0) > .002)) this.#reach({}, dt) } this.first = false;
+  }
+  // hands that really touch: drive.hands = { L: {x, y, z, w}, R: … }, w is how much of the arm follows. drive.solid = a box {x0, x1, y0, y1, z0, z1} the feet pass over, not through
+  #reach(d, dt) {
+    const g = this.v[8], b = d.solid;
+    for (const f of this.feet) {                                          // near the top the foot is lifted over the edge, further down it is pushed back out of the wall
+      const F = this.k['foot' + f.n].getWorldPosition(this.v[2]), U = this.k['toe' + f.n].getWorldPosition(this.v[1]), sx = sin(this.yaw), sz = cos(this.yaw); let up = 0, back = 0; const n = f.n;
+      if (b) for (const p of [F, U]) { const side = min(p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z), low = b.y1 + .04 - p.y; if (side < -.1 || low <= 0 || p.y < b.y0) continue; const deep = min(abs(sx) > .1 ? (sx > 0 ? p.x - b.x0 : p.x - b.x1) / sx : 9, abs(sz) > .1 ? (sz > 0 ? p.z - b.z0 : p.z - b.z1) / sz : 9), wall = ss((low - .12) / .3); up = max(up, low * (1 - wall) * ss((side + .1) / .16)); back = max(back, wall * max(0, deep + .03)) }
+      const e = 1 - exp(-dt * 38); up = f.up = (f.up || 0) + (up - (f.up || 0)) * e; back = f.back = (f.back || 0) + (back - (f.back || 0)) * e;
+      if (up + back > .001) { g.copy(F); g.y += up; g.x -= sx * back; g.z -= sz * back; this.#limb(this.k['thigh' + n], this.k['shin' + n], this.k['foot' + n], g, 1, true) }
+    }
+    if (d.hands) for (const n of 'LR') { const h = d.hands[n], P = m => this.model.getObjectByName(this.T.PropertyBinding.sanitizeNodeName(m + n)); if (h && h.w > .01 && P('DEF-hand.')) this.#limb(P('DEF-upper_arm.'), P('DEF-forearm.'), P('DEF-hand.'), g.set(h.x, h.y, h.z), h.w) }
+  }
+  #limb(up, lo, end, goal, w, leg) {
+    const [A, D, F, H, d1, d2, d3, pl] = this.v; up.getWorldPosition(A); lo.getWorldPosition(D); end.getWorldPosition(F); end.getWorldQuaternion(this.q[3]); const a = A.distanceTo(D), b = D.distanceTo(F);
+    H.lerpVectors(F, goal, w); d1.subVectors(H, A); const L = clamp(d1.length(), abs(a - b) + .08, (a + b) * .998); d1.normalize(); pl.subVectors(D, A).addScaledVector(d1, -pl.dot(d1)); if (leg) { d2.set(sin(this.yaw), 0, cos(this.yaw)); d2.addScaledVector(d1, -d2.dot(d1)).normalize(); pl.addScaledVector(d2, max(0, .1 - pl.dot(d2))) } pl.normalize(); const c = clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1); H.copy(A).addScaledVector(d1, a * c).addScaledVector(pl, a * sqrt(1 - c * c));
+    this.#aim(up, d2.subVectors(D, A), d3.subVectors(H, A)); lo.getWorldPosition(D); end.getWorldPosition(F); this.#aim(lo, d2.subVectors(F, D), d3.copy(A).addScaledVector(d1, L).sub(D)); end.parent.getWorldQuaternion(this.q[4]).invert(); end.quaternion.copy(this.q[4].multiply(this.q[3])); end.updateMatrixWorld(true);
   }
   #contact(o, n, f) { const N = 96, b = o.down[n]; return b[Math.floor((((f + o.mid) % 1 + 1) % 1) * N) % N] }
   #plantFeet(dt, f0, mv, kw, cycle) {

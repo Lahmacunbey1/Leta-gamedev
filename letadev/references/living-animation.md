@@ -1,6 +1,6 @@
 # Living animation
 
-Contents: 1 the logic, 2 grading scale, 3 build order, 4 ten questions, 5 a full example, 6 craft in motion, 7 durations, 8 springs, 9 phases of a strike, 10 contact, 11 living while idle, 12 parts do a job, 13 laziness in animation, 14 cutting parts from one drawing, 15 skin, cloth, sail, 16 steel and perspective, 17 menus, 18 traps, 19 entering your own body.
+Contents: 1 the logic, 2 grading scale, 3 build order, 4 ten questions, 5 a full example, 6 craft in motion, 7 durations, 8 springs, 9 phases of a strike, 10 contact, 11 living while idle, 12 parts do a job, 13 laziness in animation, 14 cutting parts from one drawing, 15 skin, cloth, sail, 16 steel and perspective, 17 menus, 18 traps, 19 entering your own body, 20 detail in layers.
 
 ## 1. The logic
 
@@ -237,3 +237,18 @@ When an arm, tail, weapon or cape passes through its own body even the best moti
 2. **Fix the root.** The cause is nearly always the swing angles: the arm is twisted in too far and opened too little. Correct the swing: behind, the elbow opens outward; in front, the hand nears the midline without crossing.
 3. **Then add a safety.** Mixed states (turn, landing, braking) create poses no clip contains. Treat the torso as three ellipsoids and the legs as capsules; if one of five or six points on forearm and hand gets inside, turn shoulder and elbow outward. Bone lengths don't change, the hand isn't cut off.
 4. **Measure again in every state:** idle, walk, run, turn, brake, jump, land; with and without clothes. The safety may have created a new pop while pushing, so check that too.
+
+## 20. Detail in layers
+
+"More detailed animation" doesn't mean more movement. It means that more of the body, and of the world, answers the same cause. Work on one move, in this order, and film after each layer:
+
+1. **Pose.** Freeze the three key moments. Clear silhouette, weight over the foot that carries, no mirrored arms or legs.
+2. **Order in time.** Hips lead, chest .03 – .06 s later, then shoulder, elbow, wrist; head and gaze go *before* all of them, because the body follows the eyes.
+3. **Contact.** Every hand and foot has a frame when it lands and one when it leaves. Between them it does not move by a millimetre.
+4. **Force through the body.** Ankle, knee, hip, spine give way one after the other; the head arrives last and is the calmest part.
+5. **Hands and feet themselves.** Fingers open before a grip and close on it; toes bend on push-off. Flat mitten hands undo everything above.
+6. **Loose parts.** Cloth, straps, hair, tools: own springs, late to start, late to stop.
+7. **The world's answer.** Dust, sound, light, a creak, on the contact frame and at the contact point.
+8. **History.** The third climb is heavier than the first. Tiredness, wet shoes, a hurt side change amplitude and timing, not the clip.
+
+Where the clip is fixed, layers 2 and 4 – 8 can still be added on top as small rotations after the mixer has run, and layer 3 with IK. If a layer can't be seen from game distance, take it out again. For moves against obstacles go on with [parkour](parkour.md).

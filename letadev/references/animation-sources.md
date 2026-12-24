@@ -16,6 +16,8 @@ Contents: 1 the bundled pack, 2 where to get more, 3 choosing a clip, 4 moving t
 | Roll, Death01, Hit_Chest | 1.47 / 2.4 / 0.33 | one-shot |
 | Punch_Jab, Punch_Cross, Sword_Attack, Interact | 0.87 / 1.0 / 1.53 / 2.0 | one-shot |
 
+For parkour there is `assets/human_parkour.glb` (919 KB, CC0): Idle, Walk, Sprint, the three Jump clips, Roll_RM, ClimbUp_1m_RM, Slide_Start / Loop / Exit, NinjaJump_Start / Idle_Loop / Land. See [parkour](parkour.md).
+
 Bones are named like `DEF-hips`, `DEF-thigh.L`; three.js removes the dot (`DEF-thighL`).
 
 ## 2. Where to get more
@@ -25,7 +27,7 @@ Licences were read at the source in late 2026; "?" marks one that could not be o
 | Source | Content | Licence | Note |
 | --- | --- | --- | --- |
 | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [2](https://quaternius.com/packs/universalanimationlibrary2.html) | 120+ and 130+ clips, GLB, FBX | CC0 | The free parts hold 45 and 42 clips; the second has sword combos, shield, climbing, sliding, zombies, farming |
-| The same, direct zip | [1](https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip) (14 MB), [2](https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip) (10 MB) | CC0 | No login. Bone names differ between the packs (`DEF-foot.L`, `foot_l`) |
+| The same, direct zip | [1](https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip) (14 MB), [2](https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip) (10 MB) | CC0 | No login. Same skeleton, different bone names (`DEF-foot.L`, `foot_l`): `clip_extract.py --rename --add pack2.glb:Clip` joins them without retargeting |
 | [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) | 100+ clips, chunky characters | CC0 | Version 1.2 on OpenGameArt is old: its character has no leg bones and can't be retargeted to a humanoid. Take the one on itch.io |
 | [Mixamo](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) | Huge humanoid library, auto-rigging | Free in games and films, commercial too | Needs an Adobe account and isn't downloaded by script: ask the user. Don't redistribute the raw files or put them in a public repository |
 | [CMU Mocap](http://mocap.cs.cmu.edu) | About 2,500 raw recordings | ? (described as free for all uses, reselling the data forbidden) | Needs cleaning: noise, foot sliding |

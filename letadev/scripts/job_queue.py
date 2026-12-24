@@ -2,7 +2,7 @@
 """Runs long production jobs. Reads from files what is done: after a shutdown the same command continues.
     job_queue.py jobs.json [--workers 3] [--log queue.log] [--status]        to stop: touch jobs.json.stop
 jobs.json: [{"name":"rock_01", "command":["blender","-b","rock.py","--","1"], "output":["out/rock_01.png"], "input":["rock.py"], "big":false, "after":["common"]}, ...]
-A job counts as done when all its outputs exist and are newer than its inputs. Only one "big" job runs at a time (memory). A failing job is tried after more."""
+A job counts as done when all its outputs exist and are newer than its inputs. Only one "big" job runs at a time (memory). A failing job is tried once more."""
 import argparse, json, os, subprocess, threading, time
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('jobs'); p.add_argument('--workers', type=int, default=2); p.add_argument('--log', default='queue.log'); p.add_argument('--tries', type=int, default=2); p.add_argument('--status', action='store_true', help='print the state without running')
 a = p.parse_args(); I = json.load(open(a.jobs, encoding='utf-8')); name = {i['name']: i for i in I}; m = lambda f: os.path.getmtime(f) if os.path.exists(f) and os.path.getsize(f) else 0

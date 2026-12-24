@@ -2,3 +2,8 @@ human.glb: "Universal Animation Library" (Standard) by Quaternius
 Source:  https://quaternius.com/packs/universalanimationlibrary.html
 Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
 Changes: 16 clips were selected with scripts/clip_extract.py, constant channels were dropped, rotations are stored in 16 bits.
+
+human_parkour.glb: the same mannequin, 7 clips of the library above (Idle, Walk, Sprint, 3 Jump, Roll_RM) and 7 clips of "Universal Animation Library 2" (Standard) by Quaternius
+Source:  https://quaternius.com/packs/universalanimationlibrary2.html
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Changes: bones renamed to match human.glb with scripts/clip_extract.py --rename; finger tip bones without a match were dropped.

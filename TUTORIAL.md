@@ -24,7 +24,10 @@ One sentence is enough, but three facts make it much better: **who, what feeling
 
 Small and finished beats large and rough: ask for one character or one action first, then grow it.
 
-![The motion you start from](docs/images/controller-run-jump.png)
+Asking for a whole place works too, if you give it one rule:
+
+> A salt island the sea cuts off twice a day. I want a map, eight props and a diver from that world.
+
 
 ## 3. Give feedback the easy way
 
@@ -39,9 +42,9 @@ Say what you feel. You don't have to know the cause.
 | "It stutters" | Single long frames, loading, shaders |
 | "Everything looks the same" | Missing idea behind each object |
 
-This is a real example. The feedback was "hands go into the body"; the arm was measured, found 10 cm deep, and fixed at its root:
+What "it looks plain" changes: the same gate, as a first working version and after three passes.
 
-![Before and after](docs/images/before-after.png)
+![Gate, first version and finished](docs/images/gate-first-vs-finished.gif)
 
 ## 4. Useful sentences
 
@@ -50,12 +53,19 @@ This is a real example. The feedback was "hands go into the body"; the arm was m
 - "Give me three different directions in one sentence each, then I'll choose."
 - "Write down three flaws you see and fix them."
 - "What did you not test?"
+- "Write one sentence for each prop before you make it."
+
+![Eight props, eight sentences](docs/images/props.jpg)
 
 ## 5. The bundled motion pack
 
 `letadev/assets/human.glb` holds 16 clips and may be used commercially (CC0):
 
 ![The clips](docs/images/clips.png)
+
+The mannequin is a starting point, not a result. Here it became a diver:
+
+![Tide diver](docs/images/diver-run.gif)
 
 In three.js:
 
@@ -75,7 +85,24 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
+### Parkour
+
+`parkour.js` adds vaulting, climbing, wall runs, slides, leaps and rolls. Describe your roofs as boxes and call `parkour.update` instead of `hero.update`:
+
+```js
+import { Parkour } from './parkour.js';   // load human_parkour.glb instead of human.glb
+const boxes = [{ x0: -3, x1: 3, y0: -20, y1: 0, z0: 0, z1: 10 }];
+const parkour = new Parkour(hero, boxes);  // { auto: false } waits for the jump button
+parkour.update(dt, { x, z, run: true, jump });
+```
+
+![Rooftop run](docs/images/rooftop-run.gif)
+
+A finished scene to read or change: [`examples/rooftops`](examples/rooftops). Measures for gaps, walls and bars are in the [parkour guide](letadev/references/parkour.md).
+
 In Godot, Unity, Unreal and Blender, import the same GLB; [animation sources](letadev/references/animation-sources.md) explains the setup.
+
+The eight props are free to use as well: [GLB models](examples/ebbrock/models), with moving parts as separate named nodes such as `crane_turn` and `gate_leaves_0`.
 
 ## 6. Measuring clips yourself
 

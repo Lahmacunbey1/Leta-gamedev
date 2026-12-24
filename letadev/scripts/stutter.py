@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stutter report from frame times. Input: one time (ms) per line, or "ms;cause" / "ms,cause".
     stutter.py frames.txt [--target 60] [--image output.png] [--seconds]     --seconds: input is in seconds, not ms
-The number to watch isn't the average budget the mean of the worst one percent and the spike count."""
+The number to watch isn't the average but the mean of the worst one percent and the spike count."""
 import argparse, re, sys
 from collections import Counter
 import numpy as np

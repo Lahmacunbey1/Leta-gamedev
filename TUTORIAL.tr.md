@@ -40,7 +40,10 @@ Tek cümle yeter, ama üç bilgi sonucu çok iyileştirir: **kim, hangi his, ner
 
 Küçük ama bitmiş iş, büyük ama kaba işten iyidir: önce tek karakter ya da tek hareket iste, sonra büyüt.
 
-![Başlangıç noktası olan hareket](docs/images/controller-run-jump.png)
+Tek bir kural verirsen koca bir yer de isteyebilirsin:
+
+> Denizin günde iki kez karadan ayırdığı bir tuz adası. O dünyadan bir harita, sekiz nesne ve bir dalgıç istiyorum.
+
 
 ## 3. Kolay yoldan geri bildirim
 
@@ -55,9 +58,9 @@ Ne hissettiğini söyle, sebebini bilmen gerekmez.
 | "Takılıyor" | Tek tük uzun kareler, yükleme, gölgelendirici |
 | "Hepsi birbirine benziyor" | Nesnelerin arkasında fikir olmaması |
 
-Bu gerçek bir örnek. Geri bildirim "eller vücudun içine giriyor" idi; kol ölçüldü, 10 cm içeride çıktı ve kökünden düzeltildi (solda önce, sağda sonra):
+"Sade kalmış" demenin farkı: aynı kapının ilk çalışan hâli (solda) ve üç turdan sonrası (sağda).
 
-![Önce ve sonra](docs/images/before-after.png)
+![Kapının ilk ve bitmiş hâli](docs/images/gate-first-vs-finished.gif)
 
 ## 4. İşe yarayan cümleler
 
@@ -66,12 +69,19 @@ Bu gerçek bir örnek. Geri bildirim "eller vücudun içine giriyor" idi; kol ö
 - "Bana birer cümleyle üç farklı yön öner, ben seçeyim."
 - "Gördüğün üç kusuru yaz ve düzelt."
 - "Neyi denemedin?"
+- "Her nesneyi yapmadan önce onun cümlesini yaz."
+
+![Sekiz nesne, sekiz cümle](docs/images/props.jpg)
 
 ## 5. Hazır hareket paketi
 
 `letadev/assets/human.glb` içinde 16 klip var, ticari işte kullanılabilir (CC0):
 
 ![Klipler](docs/images/clips.png)
+
+Manken başlangıçtır, sonuç değil. Burada bir dalgıca dönüştü:
+
+![Gelgit dalgıcı](docs/images/diver-run.gif)
 
 three.js ile:
 
@@ -91,7 +101,24 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
+### Parkur
+
+`parkour.js` engelden atlama, tırmanma, duvar koşusu, kayma, boşluk atlama ve takla ekler. Çatıları kutu olarak tarif et, `hero.update` yerine `parkour.update` çağır:
+
+```js
+import { Parkour } from './parkour.js';   // human.glb yerine human_parkour.glb yükle
+const boxes = [{ x0: -3, x1: 3, y0: -20, y1: 0, z0: 0, z1: 10 }];
+const parkour = new Parkour(hero, boxes);  // { auto: false } zıplama tuşunu bekler
+parkour.update(dt, { x, z, run: true, jump });
+```
+
+![Çatı koşusu](docs/images/rooftop-run.gif)
+
+İnceleyip değiştirebileceğin bitmiş sahne: [`examples/rooftops`](examples/rooftops). Boşluk, duvar ve engel ölçüleri [parkur rehberinde](letadev/references/parkour.md) (İngilizce).
+
 Godot, Unity, Unreal ve Blender'da aynı GLB'yi içe aktar; kurulumu [animasyon kaynakları](letadev/references/animation-sources.md) dosyasında (İngilizce).
+
+Sekiz nesneyi de serbestçe kullanabilirsin: [GLB modelleri](examples/ebbrock/models). Oynayan parçalar ayrı ve adlı, örneğin `crane_turn` ve `gate_leaves_0`.
 
 ## 6. Klipleri kendin ölçmek
 

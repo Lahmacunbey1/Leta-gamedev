@@ -1,6 +1,6 @@
 ---
 name: letadev
-description: A working method that takes game and animation requests from a single prompt to a finished, finely crafted, creative result. Includes a ready human model, 16 commercially usable animation clips, a tested character controller and measuring scripts. Start with this skill whenever you build, fix or review a game, character, walk, run, jump, combat, vehicle, effect, menu, camera, sound, graphics or performance work, even if the request is one sentence ("make a walking man", "make a 3D game"). Also use it for questions about animation sources, mocap, Mixamo, licences or retargeting, for trailers, and when the user says things like "too plain", "no detail", "lazy", "puppet-like", "toy-like", "feet are sliding", "hands go through the body", "running has no weight", "it jitters" or "it stutters". Works for Godot, Unity, Unreal and the web.
+description: A working method that takes game and animation requests from a single prompt to a finished, finely crafted, creative result. Includes a ready human model, commercially usable animation clips, a tested character controller, a rooftop parkour system (vault, climb, wall run, slide, leap, roll) and measuring scripts. Start with this skill whenever you build, fix or review a game, character, walk, run, jump, parkour, climbing, combat, vehicle, effect, menu, camera, sound, graphics or performance work, even if the request is one sentence ("make a walking man", "make a 3D game"). Also use it for questions about animation sources, mocap, Mixamo, licences or retargeting, for trailers, and when the user says things like "too plain", "no detail", "lazy", "puppet-like", "toy-like", "feet are sliding", "hands go through the body", "running has no weight", "it jitters" or "it stutters". Works for Godot, Unity, Unreal and the web.
 ---
 
 # Letadev: game making
@@ -34,7 +34,7 @@ Care does not mean doing a lot. Decoration added without thought is laziness too
 A short request is not a small job; the decisions in between were left to you. The first delivery should look finished before the user has to write again. When making something new, read [from one prompt to finished work](references/one-prompt.md) in full. In short:
 
 1. **Write the direction:** who, which feeling, one signature detail, colour and light, three clichés to avoid.
-2. **Take the ground ready-made:** for humanoids, `assets/human.glb` and `assets/character.js`. Never deliver the mannequin as it is.
+2. **Take the ground ready-made:** for humanoids, `assets/human.glb` and `assets/character.js`. For climbing, vaulting and rooftops add `assets/parkour.js` with `assets/human_parkour.glb`. Never deliver the mannequin as it is.
 3. **Finish one thing completely,** then multiply. Motion without decoration first, then transitions, then the world's answer.
 4. **Measure and look:** foot sliding, pops, **self-penetration**, sinking into the ground; views from four sides.
 5. **Find three flaws, fix them, go round once more.** Don't skip this: the gap between a first version and finished work is usually here.
@@ -69,6 +69,8 @@ Users describe the feeling, not the cause. Don't patch the surface ("I raised th
 | Feet slide, like walking on ice | Game speed doesn't match the clip's ground speed, planted foot isn't locked | [animation sources](references/animation-sources.md) |
 | Hand or arm goes into the body | Arm angles were never measured against body and clothes | [living animation](references/living-animation.md), "entering your own body" |
 | Running isn't felt | Body doesn't answer acceleration, bounce phase is wrong, ground and camera don't show speed | [game feel](references/game-feel.md), "sense of speed" |
+| Moves don't connect, hands float over edges, vault looks like a teleport | Clip not bent to the edge, speed not handed over | [parkour](references/parkour.md) |
+| Motion is right but thin | Only the main action exists; no gaze, no delay, no answer | [living animation](references/living-animation.md), "detail in layers" |
 | It jitters | Physics step and drawn frame don't agree | [smoothness](references/smoothness.md) |
 | It stutters, hitches | Isolated long frames: loading, shaders, memory | [smoothness](references/smoothness.md) |
 | Sound isn't realistic | Single-tone synthesis, always the same sample, no distance | [sound](references/sound.md) |
@@ -118,6 +120,7 @@ Open by topic. For new work read the first two in full; for humanoid motion the 
 - [From one prompt to finished work](references/one-prompt.md): choosing a direction, build order, detail lists, passing grade
 - [Living animation](references/living-animation.md): the logic of motion, build order, example, springs, contact, parts that do a job
 - [Animation sources](references/animation-sources.md): bundled pack, libraries and licences, measuring clips, retargeting, walk and run numbers, controller
+- [Parkour and city rooftops](references/parkour.md): move set, seeing obstacles, bending clips to edges, flow, rooftop measures, camera, traps
 - [Craft](references/craft.md): finding the idea, six passes, joins, example, criticising your own work
 - [Care](references/care.md): forms of laziness, causes, cures; care in large and long jobs
 - [Visual detail](references/visual-detail.md): layers, material, light, placement, measuring emptiness, damage, production line
@@ -137,6 +140,7 @@ Most of these don't do the work, they **show** the result, so that you look inst
 | `scripts/clip_inspect.py` | Length, ground speed, footfalls, loop gap and joint angles of the clips in a GLB |
 | `scripts/clip_extract.py` | Takes only the clips you need from a big pack and writes a small GLB |
 | `scripts/character_test.js` | Foot sliding, ground penetration, pops and frame pictures for `character.js` (Node, Playwright, `three`) |
+| `scripts/parkour_test.js` | Fixed and random rooftop courses for `parkour.js`: finished runs, hand contact, wall penetration, speed jumps, pops |
 | `scripts/contact_sheet.py` | All drawings at one size on one page: plain and look-alike ones stand out |
 | `scripts/plainness.py` | Share of empty surface per drawing, plainest first |
 | `scripts/film.sh`, `scripts/film_strip.py` | Film of a motion and its frame strip, optionally old and new stacked |
