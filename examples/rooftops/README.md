@@ -2,8 +2,6 @@
 
 Fog has filled the streets, so the roofs are the streets now, and the whole city airs its carpets there. One runner, one yellow scarf.
 
-![Rooftop run](../../docs/images/rooftop-run.gif)
-
 **Play it.** Browsers don't load modules from a double-clicked file, so start a small server in the repository's main folder:
 
 ```bash

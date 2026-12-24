@@ -122,7 +122,7 @@ const parkour = new Parkour(hero, boxes);  // { auto: false } zıplama tuşunu b
 parkour.update(dt, { x, z, run: true, jump });
 ```
 
-![Çatı koşusu](docs/images/rooftop-run.gif)
+![Akış Hattı](docs/images/freeline.jpg)
 
 İnceleyip değiştirebileceğin bitmiş sahne: [`examples/rooftops`](examples/rooftops). Boşluk, duvar ve engel ölçüleri [parkur rehberinde](letadev/references/parkour.md) (İngilizce).
 

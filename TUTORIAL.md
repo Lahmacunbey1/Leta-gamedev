@@ -106,7 +106,7 @@ const parkour = new Parkour(hero, boxes);  // { auto: false } waits for the jump
 parkour.update(dt, { x, z, run: true, jump });
 ```
 
-![Rooftop run](docs/images/rooftop-run.gif)
+![Free line](docs/images/freeline.jpg)
 
 A finished scene to read or change: [`examples/rooftops`](examples/rooftops). Measures for gaps, walls and bars are in the [parkour guide](letadev/references/parkour.md).
 

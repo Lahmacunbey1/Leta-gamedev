@@ -18,16 +18,10 @@ Everything in this showcase was made by Claude following the skill, in several r
 
 Vault, leap, slide, catch, wall run: the player only holds a direction. The runner sees each obstacle, picks a move and bends the clip so that the hand lands on the real edge.
 
-![A runner with a yellow scarf crosses foggy rooftops](docs/images/rooftop-run.gif)
-
 ![Free line, the same rooftops as a game](docs/images/freeline.jpg)
 <sub>**Free line.** The film's rooftops as a free-roaming phone game: [`examples/freeline`](examples/freeline).</sub>
 
-A high drop turns into a roll, and the roll into the next stride. The pigeons leave before you arrive.
-
-![Drop from a roof, roll, run on](docs/images/rooftop-drop-roll.gif)
-
-This one runs live in the browser: [how to play it](examples/rooftops).
+A high drop turns into a roll, and the roll into the next stride.
 
 ### Same request, two answers
 
