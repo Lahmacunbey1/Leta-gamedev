@@ -185,3 +185,14 @@ Run it after every change to a move. Random courses find what a hand-built level
 ## The look of a film in a browser
 
 Bake sun and sky light separately (red and green of one picture), multiply the live character shadow into the sun part only, draw everything beyond about 100 m into one panorama, and light the character by casting rays from it to the sun and sky. Use the same tone curve as the film. A complete example: `examples/freeline` in the repository.
+
+## Making it run on a phone
+
+Measure first, change one thing at a time; two of our "optimisations" made it slower.
+
+- **Cut the world into blocks** (15 m near, 34 m far) sharing one vertex buffer, draw near blocks first and the sky last. One big mesh draws every hidden wall.
+- **`textureGrad` is expensive.** Inside a branch use `textureLod` with a level worked out by hand from `dFdx`/`dFdy`.
+- Bumps only within 26 m, stains only within 70 m, fallen leaves only within 30 m.
+- **No arrays or objects in code that runs per box per frame.** The clean-up shows as single long frames. Test only boxes within 14 m of the runner.
+- Start at a modest resolution, step down at once when frames get long, step up only after a smooth while, and remember the step that failed.
+- Landscape without the phone's rotation: turn the whole stage a quarter with CSS and turn the touch coordinates and the safe areas with it.

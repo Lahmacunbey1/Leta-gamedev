@@ -36,9 +36,11 @@ export class Parkour {
   top(x, z, limit) { let t = -Infinity; for (const b of this.boxes) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= limit + 1e-3 && b.y1 > t) t = b.y1; return t }
   // nearest box on the way whose height range meets y0..y1: distance to its near and far side
   hit(x, z, dx, dz, y0, y1, reach) {
-    let r = null; for (const b of this.boxes) {
-      if (b.y1 <= y0 || b.y0 >= y1) continue; let t0 = -Infinity, t1 = Infinity;
-      for (const [o, d, a, e] of [[x, dx, b.x0 - .2, b.x1 + .2], [z, dz, b.z0 - .2, b.z1 + .2]]) { const m = abs(d) < 1e-6 ? null : [(a - o) / d, (e - o) / d]; if (!m) { if (o < a || o > e) t0 = Infinity; continue } t0 = max(t0, min(...m)); t1 = min(t1, max(...m)) }
+    let r = null; const ix = abs(dx) < 1e-6 ? 0 : 1 / dx, iz = abs(dz) < 1e-6 ? 0 : 1 / dz;                                          // plain numbers only: this runs hundreds of times a frame, arrays here become stutter
+    for (const b of this.boxes) {
+      if (b.y1 <= y0 || b.y0 >= y1) continue; const ax = b.x0 - .2 - x, bx = b.x1 + .2 - x, az = b.z0 - .2 - z, bz = b.z1 + .2 - z; let t0 = -Infinity, t1 = Infinity;
+      if (ix) { const u = ax * ix, v = bx * ix; t0 = u < v ? u : v; t1 = u < v ? v : u } else if (ax > 0 || bx < 0) continue;
+      if (iz) { const u = az * iz, v = bz * iz; t0 = max(t0, u < v ? u : v); t1 = min(t1, u < v ? v : u) } else if (az > 0 || bz < 0) continue;
       t0 += .2; t1 -= .2; if (t0 <= t1 && t0 > -.05 && t0 < reach && (!r || t0 < r.t)) r = { b, t: t0, far: t1 } } return r;
   }
   // direction straight into the wall the runner is heading for, if the approach isn't too shallow
@@ -152,8 +154,8 @@ export class Parkour {
       if (rise && ((rise.t += dt) > .42 || vy < .6)) { rise = null; c.blend(.16); this.move.name = 'jump' }
       if (side && (!H || side.t > 1.05 || hypot(vx, vz) < 1.8 || wx * side.x + wz * side.z > .6)) { side = null; this.move.name = 'jump'; c.blend(.2) }
       // floor, with a little forgiveness at the edge
-      let f = this.top(x, z, max(y, y1) + .02); if (vy < 0 && f < y1) for (const [ox, oz] of [[.2, 0], [-.2, 0], [0, .2], [0, -.2]]) { const q = this.top(x + ox, z + oz, y + .02); if (q >= y1 && q > f) { f = q; x += ox * .6; z += oz * .6; break } }
-      const now = hypot(vx, vz); peak = max(peak, y1); if (vy <= 0 && y1 <= f) { this.sided = this.rose = false; const drop = peak - f, go = { x: sin(c.yaw), z: cos(c.yaw) }, fwd = max(0, vx * go.x + vz * go.z); if (tr && ut < .8 || !tr && drop > s.roll) { c.root.position.set(x, f, z); c.y = f; c.speed = fwd; return { again: () => this.#roll(fwd > 1 ? { x: vx / now, z: vz / now } : go, max(fwd, 2.4)) } } return { done: true, x, z, y: f, speed: fwd, power: -vy * (tr ? .9 : 1), trick: tr } }
+      let f = this.top(x, z, max(y, y1) + (vy < 0 ? .33 : .02));                    // almost on top counts: the floor code lifts the last bit softly if (vy < 0 && f < y1) for (const [ox, oz] of [[.2, 0], [-.2, 0], [0, .2], [0, -.2]]) { const q = this.top(x + ox, z + oz, y + .02); if (q >= y1 && q > f) { f = q; x += ox * .6; z += oz * .6; break } }
+      const now = hypot(vx, vz); peak = max(peak, y1); if (vy <= 0 && y1 <= f) { this.sided = this.rose = false; const drop = peak - f, go = { x: sin(c.yaw), z: cos(c.yaw) }, fwd = max(0, vx * go.x + vz * go.z); if (tr && ut < .8 || !tr && drop > s.roll) { c.root.position.set(x, f, z); c.y = f; c.speed = fwd; return { again: () => this.#roll(fwd > 1 ? { x: vx / now, z: vz / now } : go, max(fwd, 2.4)) } } return { done: true, x, z, y: f > y + .03 ? max(y1, f - .33) : f, speed: fwd, power: -vy * (tr ? .9 : 1), trick: tr } }
       y = y1; if (vy < -23 && !this.lost) { this.lost = true; c.onEvent?.('lost', c.root.position, -vy) }
       // heading follows the flight, or the stick when hardly moving; a flip keeps its line
       const aim = side ? atan2(vx, vz) : now > .8 ? atan2(vx, vz) : m > .1 ? atan2(wx, wz) : c.yaw, back = tr && TRICKS[tr].pitch < 0; let turn = atan2(sin(aim - c.yaw), cos(aim - c.yaw)); if (back && abs(turn) > 1.6) turn = 0; const yaw = c.yaw + clamp(turn, -1, 1) * min(1, dt * (tr ? 4 : side ? 16 : 9)); spinV = turn;
@@ -201,6 +203,6 @@ export class Parkour {
       const F = this.move.face, near = F == null ? c.yaw : c.yaw + atan2(sin(F - c.yaw), cos(F - c.yaw)) * min(1, dt * 14);
       c.drive = { yaw: near, pitch: 0, ...r }; return c.update(dt, {});
     }
-    c.drive = null; c.update(dt, { ...g, jump: !s.free && g.jump && this.ask > 0 }); if (s.free) { const q = c.root.position, P = this.#push(q.x, q.z, c.y + s.step, c.y + s.body); if (P.hit) { const nx = P.x - q.x, nz = P.z - q.z; q.x = P.x; q.z = P.z; const go = -(sin(c.yaw) * P.hit.x + cos(c.yaw) * P.hit.z); if (go > .3) c.speed *= 1 - go * min(1, dt * 14) } }                                                                                                      // nothing to climb or cross: an ordinary jump
+    c.drive = null; c.update(dt, { ...g, jump: !s.free && g.jump && this.ask > 0 }); if (s.free) { const q = c.root.position, P = this.#push(q.x, q.z, c.y + s.step, c.y + s.body); if (P.hit) { const nx = P.x - q.x, nz = P.z - q.z; const l = hypot(nx, nz), a = min(1, max(.07, 5 * dt) / max(l, 1e-6)); q.x += nx * a; q.z += nz * a; const go = -(sin(c.yaw) * P.hit.x + cos(c.yaw) * P.hit.z); if (go > .3) c.speed *= 1 - go * min(1, dt * 14) } }                                                                                                      // nothing to climb or cross: an ordinary jump
   }
 }
