@@ -37,6 +37,12 @@ Each prop starts from one sentence, not from a mould. The lighthouse leans becau
 
 All eight are ready to use as [GLB models](examples/ebbrock/models) with separate moving parts.
 
+### Machines with weight
+
+The crane does not know a path; it knows a load. Jib, rope and wagons are springs, so the arm dips when the crate leaves the wagon and the load swings when the arm turns.
+
+![A timber crane lifts a crate of salt from one wagon to another](docs/images/crane-lift.gif)
+
 ### Characters that belong to the world
 
 The bundled mannequin, turned into Ebbrock's tide diver. A measurement showed the planted foot sliding 16 cm per frame; it was locked to the ground and now slides 0.
