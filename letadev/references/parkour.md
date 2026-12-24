@@ -221,3 +221,15 @@ A sharp change of speed or direction needs a foot on the ground, or the figure l
 `drive.plant = [{ n, x, y, z, w, flat, yaw, tip, pole }]` pins an ankle in the world. Pin feet **after** every rotation of the whole body: ours were pinned before the lean and slid 34 cm; afterwards 0 to 4 cm. Measure the distance between ankle and target, a strip of pictures doesn't show it.
 
 Random thumbs rarely reverse or let go. Write a second test that does mostly that.
+
+## Cloth that is really simulated
+
+`assets/cloth.js` simulates a coarse net (shirt 18 x 8 points, each short leg 14 x 7) and lets the fine mesh follow it in the vertex shader. Costs about a quarter of a millisecond on a desktop core.
+
+- The skinned pose is the target, a soft spring pulls each net point to it: stiff near the seam, loose at the hem. Without the spring you need a perfect solver; with it cloth never explodes.
+- Push points out of the thigh capsules after the length constraints, last, or the leg shows through.
+- Remove the skin under clothes from the mesh. Nobody sees it and it can't poke through.
+- Smooth the displacement before you upload it (not the simulation): the net's zigzag is not a fold.
+- Clothes worn over other clothes win the depth test by a few centimetres (`gl_Position.z` in the vertex shader). That hides the last poke-through for free.
+- Cut garments as clean lofted rings (`examples/freeline/garment.py`). Peeling them off a decimated body gives shreds.
+- Reset after every teleport.
