@@ -40,6 +40,11 @@ Each prop starts from one sentence, not from a mould. The lighthouse leans becau
 
 All eight are ready to use as [GLB models](examples/ebbrock/models) with separate moving parts.
 
+### A map with a rule
+
+![Ebbrock: a salt island the sea cuts off twice a day](docs/images/island-tide.gif)
+<sub>**Ebbrock**, a salt island the sea cuts off twice a day. The cart crosses only while the road is dry; at high water the lamps come on.</sub>
+
 ### Machines with weight
 
 The crane does not know a path; it knows a load. Jib, rope and wagons are springs, so the arm dips when the crate leaves the wagon and the load swings when the arm turns.

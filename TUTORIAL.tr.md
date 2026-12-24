@@ -44,6 +44,8 @@ Tek bir kural verirsen koca bir yer de isteyebilirsin:
 
 > Denizin günde iki kez karadan ayırdığı bir tuz adası. O dünyadan bir harita, sekiz nesne ve bir dalgıç istiyorum.
 
+![Bundan çıkan ada](docs/images/island-tide.gif)
+
 
 ## 3. Kolay yoldan geri bildirim
 

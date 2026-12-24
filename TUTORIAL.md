@@ -28,6 +28,8 @@ Asking for a whole place works too, if you give it one rule:
 
 > A salt island the sea cuts off twice a day. I want a map, eight props and a diver from that world.
 
+![The island that came out of it](docs/images/island-tide.gif)
+
 
 ## 3. Give feedback the easy way
 
