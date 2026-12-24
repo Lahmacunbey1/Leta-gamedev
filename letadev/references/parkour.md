@@ -192,7 +192,20 @@ Measure first, change one thing at a time; two of our "optimisations" made it sl
 
 - **Cut the world into blocks** (15 m near, 34 m far) sharing one vertex buffer, draw near blocks first and the sky last. One big mesh draws every hidden wall.
 - **`textureGrad` is expensive.** Inside a branch use `textureLod` with a level worked out by hand from `dFdx`/`dFdy`.
-- Bumps only within 26 m, stains only within 70 m, fallen leaves only within 30 m.
+- **Move work, don't remove it.** Detail that never changes (stains, rain streaks) goes into the spare channel of the light picture: one read instead of four, and the picture looks the same. This halved our frame.
 - **No arrays or objects in code that runs per box per frame.** The clean-up shows as single long frames. Test only boxes within 14 m of the runner.
 - Start at a modest resolution, step down at once when frames get long, step up only after a smooth while, and remember the step that failed.
 - Landscape without the phone's rotation: turn the whole stage a quarter with CSS and turn the touch coordinates and the safe areas with it.
+
+## Living layers
+
+`layers.js` goes on top of any clip: `const life = new Layers(THREE, c, p)`, then `life.gaze(yaw, pitch)` before each `p.update`. No keys, only springs pushed by the body's own change of velocity:
+
+- **Weight:** a landing folds spine, chest and head one after the other; arms drop and swing back. Harder landing, deeper fold.
+- **Variety:** slow drift in lean, shoulder line and arm swing, so no two strides match.
+- **Breath** deepens with effort and shows most when the runner stops. **Gaze:** head first, then chest.
+- After teleporting the character set `life.old = null`, or the jump in place counts as a blow.
+
+Free mode also plants feet: the last foot stays where it pushed until the leg is long, and before landing the front foot reaches for the spot it will stand on; the run continues from that foot.
+
+Every limb has a top speed (arms 17 rad/s, touching hands 24, legs 22, hands and feet 26). Exempting the limbs held by inverse kinematics gave snaps of 94° in one frame.

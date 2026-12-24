@@ -141,6 +141,7 @@ for n, q in TOP.items():                                                        
 P, NN, U0, U1, C, K, I = np.array(P, 'f4'), np.array(NN, 'f4'), np.array(U0, 'f4'), np.array(U1, 'f4'), np.array(C), np.array(K), np.array(I, 'u4'); nv = len(P)
 raw = b''.join([P.tobytes(), U0.tobytes(), np.round(U1 * 65535).clip(0, 65535).astype('<u2').tobytes(), np.c_[np.round(NN * 127), np.zeros(nv)].astype('i1').tobytes(), np.c_[C.clip(0, 255), K].astype('u1').tobytes(), I.tobytes()]); open(f'{OUT}/city.bin', 'wb').write(raw)
 kites = [[*t] for t in TANK]; json.dump(dict(verts=nv, index=len(I), boxes=[{k: (round(v, 3) if k != 'n' else v) for k, v in b.items()} for b in BOX], tanks=[[round(float(v), 2) for v in t] for t in TANK], sun=SUN.tolist()), open(f'{OUT}/city.json', 'w')); print('verts', nv, 'bytes', len(raw), flush=True)
+n = SOLIDI // 6 * 4; np.savez_compressed(f'{OUT}/quads.npz', uv=U0[:n].reshape(-1, 4, 2), r=np.array([q['r'] for q in Q], 'f4'), k=K[:n:4], wall=np.array([abs(q['n'][1]) < .5 for q in Q]), S=S)
 if SPP == 0: sys.exit()
 # ---- bake sun and sky light with Cycles
 import bpy

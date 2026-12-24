@@ -9,21 +9,21 @@ async function tiles(url, n, size, srgb, aniso) {
   for (let i = 0; i < n; i++) { x.drawImage(im, 0, i * k, k, k, 0, 0, size, size); d.set(x.getImageData(0, 0, size, size).data, i * size * size * 4); await 0 }
   const t = new T.DataArrayTexture(d, size, size, n); t.format = T.RGBAFormat; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
-export const lite = { value: 0 };                                             // 1 = weak phone: no small bumps, no rain streaks
 export async function city(R, sun) {
-  const [meta, buf, tA, tN, li] = await Promise.all([fetch('city.json').then(r => r.json()), fetch('city.bin').then(r => r.arrayBuffer()), tiles('tex.jpg', 6, 1024, true, Math.min(4, R.capabilities.getMaxAnisotropy())), tiles('nor.jpg', 6, 512, false, 1), image('light.jpg')]);
+  const [meta, buf, tA, tN, li, st] = await Promise.all([fetch('city.json').then(r => r.json()), fetch('city.bin').then(r => r.arrayBuffer()), tiles('tex.jpg', 6, 1024, true, Math.min(6, R.capabilities.getMaxAnisotropy())), tiles('nor.jpg', 6, 512, false, 2), image('light.jpg'), image('stain.jpg')]);
   const n = meta.verts, g = new T.BufferGeometry(); let o = 0; const at = (C, k, c, norm) => { const a = new C(buf, o, k * c); o += a.byteLength; return new T.BufferAttribute(a, c, norm) };
   g.setAttribute('position', at(Float32Array, n, 3)); g.setAttribute('uva', at(Float32Array, n, 2)); g.setAttribute('uvl', at(Uint16Array, n, 2, true)); g.setAttribute('normal', at(Int8Array, n, 4, true)); g.setAttribute('tint', at(Uint8Array, n, 4, true)); g.setIndex(at(Uint32Array, meta.index, 1));
-  const L = new T.Texture(li); L.colorSpace = T.NoColorSpace; L.generateMipmaps = false; L.minFilter = L.magFilter = T.LinearFilter; L.needsUpdate = true;
+  const pixels = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data }, lp = pixels(li), sp = pixels(st), N = li.width, lq = new Uint8Array(lp.length); for (let y = 0; y < N; y++) { const a = y * N * 4, b = (N - 1 - y) * N * 4; for (let x = 0; x < N * 4; x += 4) { lq[b + x] = lp[a + x]; lq[b + x + 1] = lp[a + x + 1]; lq[b + x + 2] = lp[a + x + 2]; lq[b + x + 3] = sp[a + x] } }
+  const L = new T.DataTexture(lq, N, N);                                      // sun, sky, bounce, stains: one read
+  L.colorSpace = T.NoColorSpace; L.generateMipmaps = false; L.minFilter = L.magFilter = T.LinearFilter; L.needsUpdate = true;
   const m = new T.MeshLambertMaterial(); m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uLite: lite, tA: { value: tA }, tN: { value: tN }, tL: { value: L }, uSunW: { value: sun } });
+    Object.assign(s.uniforms, { tA: { value: tA }, tN: { value: tN }, tL: { value: L }, uSunW: { value: sun } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uva, uvl; attribute vec4 tint; varying vec2 vA, vL; varying vec3 vT, vG, vW; flat varying float vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = uva; vL = uvl; vT = tint.rgb * 2.008; vK = floor(tint.a * 255. + .5); vG = normal; vW = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform highp sampler2DArray tA, tN; uniform sampler2D tL; uniform vec3 uSunW; uniform float uLite; varying vec2 vA, vL; varying vec3 vT, vG, vW; flat varying float vK;`).replace('#include <map_fragment>', `
+uniform highp sampler2DArray tA, tN; uniform sampler2D tL; uniform vec3 uSunW; varying vec2 vA, vL; varying vec3 vT, vG, vW; flat varying float vK;`).replace('#include <map_fragment>', `
       float sc = vK < .5 ? .4 : vK < 1.5 ? .3333 : vK < 2.5 ? .5319 : vK < 3.5 ? .5 : vK < 4.5 ? .625 : 1.; vec2 q = vec2(vA.x, -vA.y) * sc; vec3 G = normalize(vG); bool wall = abs(G.y) < .5;
-      diffuseColor.rgb = texture(tA, vec3(q, vK)).rgb * vT; float far = distance(cameraPosition, vW); vec2 ax = dFdx(vA), ay = dFdy(vA); float lod = 10. + .5 * log2(max(1e-12, max(dot(ax, ax), dot(ay, ay)))); if (vK < 2.5) { float big = textureLod(tA, vec3(vA.yx * .043, 3.), lod - 4.54).r; big *= far < 60. ? textureLod(tA, vec3(vA * .13 + .37, 3.), lod - 2.94).g : .84; diffuseColor.rgb *= .42 + .80 * big; }
-      if (wall && vK < 3.5 && far < 70. && uLite < .5) { vec2 k = vec2(.31, .021); float st = textureLod(tA, vec3(vA * k, 3.), lod - 1.7).g; diffuseColor.rgb *= mix(1., smoothstep(.70, .90, st), .38); }
-      vec3 nt = vec3(0., 0., 1.); if (far < 26. && uLite < .5) nt = mix(textureLod(tN, vec3(q, vK), lod - 1. + log2(sc)).xyz * 2. - 1., nt, smoothstep(16., 26., far)); vec3 tx = wall ? normalize(cross(vec3(0., 1., 0.), G)) : vec3(1., 0., 0.), ty = wall ? vec3(0., 1., 0.) : vec3(0., 0., 1.); vec3 Nw = normalize(G * nt.z + (tx * nt.x + ty * nt.y) * .9); vec3 Lm = texture2D(tL, vL).rgb; Lm.gb *= Lm.gb;`)
+      diffuseColor.rgb = texture(tA, vec3(q, vK)).rgb * vT; float far = distance(cameraPosition, vW); vec4 Lm = texture2D(tL, vL); if (vK < 3.5) diffuseColor.rgb *= Lm.a * 1.25;
+      vec3 nt = texture(tN, vec3(q, vK)).xyz * 2. - 1.; vec3 tx = wall ? normalize(cross(vec3(0., 1., 0.), G)) : vec3(1., 0., 0.), ty = wall ? vec3(0., 1., 0.) : vec3(0., 0., 1.); vec3 Nw = normalize(G * nt.z + (tx * nt.x + ty * nt.y) * .9); Lm.gb *= Lm.gb;`)
     .replace('#include <lights_fragment_begin>', `
       float sh = 1.;
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -39,7 +39,7 @@ uniform highp sampler2DArray tA, tN; uniform sampler2D tL; uniform vec3 uSunW; u
   let at_ = 0; const J = new Uint32Array(I.length), bits = []; for (const c of cells.values()) { c.o = at_; J.set(c.t, at_); at_ += c.t.length } const ix = new T.BufferAttribute(J, 1);
   for (const [k, c] of cells) { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(ix); q.setDrawRange(c.o, c.t.length); q.boundingBox = c.b; q.boundingSphere = c.b.getBoundingSphere(new T.Sphere()); const M = new T.Mesh(q, m); M.receiveShadow = true; M.matrixAutoUpdate = false; if (k[0] === 'b') bits.push(M); if (k === 'ground') M.renderOrder = 1; group.add(M) }
   const order = [...group.children]; // three sorts by origin, and every block shares one: sort them here instead
-  const near = p => { for (const M of order) { const b = M.geometry.boundingBox; M.userData.d = k3(b, p); if (M.renderOrder < 1 || M.userData.o) { M.renderOrder = Math.min(.9, M.userData.d / 400); M.userData.o = 1 } } for (const M of bits) M.visible = M.userData.d < 30 }, k3 = (b, p) => b.distanceToPoint(p);
+  const near = p => { for (const M of order) { const b = M.geometry.boundingBox; M.userData.d = k3(b, p); if (M.renderOrder < 1 || M.userData.o) { M.renderOrder = Math.min(.9, M.userData.d / 400); M.userData.o = 1 } } for (const M of bits) M.visible = M.userData.d < 48 }, k3 = (b, p) => b.distanceToPoint(p);
   return { mesh: group, meta, near };
 }
 export async function sky() {

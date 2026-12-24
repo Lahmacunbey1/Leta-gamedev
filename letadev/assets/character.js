@@ -2,7 +2,7 @@
 //   const c = new Character(THREE, gltf, { walk: 'Walk_Loop', run: 'Sprint_Loop', idle: 'Idle_Loop' }); scene.add(c.root);
 //   every frame: c.update(dt, { x, z, run, jump })     x,z: wanted world direction (length 0–1)      one-shot: c.play('Punch_Cross')
 //   c.onEvent = (name, pos, power) => …   'step' | 'jump' | 'land' | 'done'   attach dust, sound and shake here
-//   c.drive = {clip, t, x, y, z, yaw, speed, pitch, hands} lets another script move the body (parkour.js does); null gives control back
+//   c.drive = {clip, t, x, y, z, yaw, speed, pitch, hands, plant: [{n: 'L', x, y, z, w}]} lets another script move the body (parkour.js does); null gives control back
 // Conventions: +Y up, model faces +Z. For another skeleton pass its bone names in `bones`.
 const { min, max, abs, exp, hypot, atan2, sin, cos, PI, sqrt } = Math;
 const clamp = (x, a, b) => min(b, max(a, x)), ss = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -20,7 +20,7 @@ export class Character {
     for (let c of gltf.animations) { const j = c.tracks.findIndex(t => t.name === 'root.position'); if (/_RM$/.test(c.name) && j >= 0) { const e = c.tracks[j].createInterpolant(); this.rootMotion[c.name] = t => { const p = e.evaluate(t); return { up: p[1], fwd: p[2] } }; c = c.clone(); c.tracks.splice(j, 1) } const a = this.mx.clipAction(c); a.play(); a.setEffectiveWeight(0); this.a[c.name] = a }
     for (const x of ['idle', 'walk', 'run', 'takeoff', 'air', 'land']) if (!this.a[this.s[x]]) throw new Error('missing clip: ' + this.s[x]);
     const V = () => new T.Vector3(), Q = () => new T.Quaternion(); this.v = [...Array(9)].map(V); this.q = [...Array(5)].map(Q);
-    this.last = this.boneList.map(Q); this.raw = this.boneList.map(Q); this.rawHips = V(); this.ext = this.boneList.map(Q); this.shown = this.boneList.map(Q); this.limbs = this.boneList.map((b, i) => [i, /upper_?arm|forearm/i.test(b.name) ? 17 : /thigh|shin/i.test(b.name) ? 22 : 0]).filter(x => x[1]); this.wv = this.boneList.map(V); this.kp = [V(), V(), V(), V()]; this.gt = 9; this.gs = .2;
+    this.last = this.boneList.map(Q); this.raw = this.boneList.map(Q); this.rawHips = V(); this.ext = this.boneList.map(Q); this.shown = this.boneList.map(Q); this.limbs = this.boneList.map((b, i) => [i, /upper_?arm|forearm/i.test(b.name) ? 17 : /thigh|shin/i.test(b.name) ? 22 : /hand|foot/i.test(b.name) ? 26 : 0]).filter(x => x[1]); this.wv = this.boneList.map(V); this.kp = [V(), V(), V(), V()]; this.gt = 9; this.gs = .2;
     this.model.updateMatrixWorld(true); const S = this.k; this.thighLen = S.shinL.getWorldPosition(V()).distanceTo(S.thighL.getWorldPosition(V())); this.shinLen = S.footL.getWorldPosition(V()).distanceTo(S.shinL.getWorldPosition(V()));
     this.gait = { walk: this.#measure(this.s.walk), run: this.#measure(this.s.run) };
     this.feet = ['L', 'R'].map(n => ({ n, locked: false, pos: V(), pad: V(), offset: V(), last: V(), down: false }));
@@ -33,7 +33,7 @@ export class Character {
     a.setEffectiveWeight(0); const hz = []; r.down = {};
     for (const n of 'LR') { const p = P[n], m0 = min(...p.map(x => x[0])), m1 = min(...p.map(x => x[1])); const b = p.map(x => min(x[0] - m0, x[1] - m1) < .025); r.down[n] = b; p.forEach((x, i) => { const j = (i + 1) % N, e = x[1] - m1 <= .02 || x[1] - m1 < x[0] - m0 ? 2 : 3; if (b[i] && b[j]) hz.push((x[e] - p[j][e]) * N / d) }) }
     hz.sort((x, y) => x - y); const core = hz.slice(hz.length * .2 | 0, Math.ceil(hz.length * .8)); r.speed = core.reduce((x, y) => x + y, 0) / core.length;   // drop the ends (touch-down and lift-off)
-    r.toe = min(...P.L.map(x => x[1]), ...P.R.map(x => x[1])); r.stride = r.speed * d;                                   // stride: distance covered per cycle (m)
+    r.foot = min(...P.L.map(x => x[0]), ...P.R.map(x => x[0])); r.toe = min(...P.L.map(x => x[1]), ...P.R.map(x => x[1])); r.stride = r.speed * d;                                   // stride: distance covered per cycle (m)
     const mid = b => { let x = 0, y = 0; b.forEach((o, i) => { if (o) { x += cos(i / N * 2 * PI); y += sin(i / N * 2 * PI) } }); return (atan2(y, x) / 2 / PI + 1) % 1 }; r.mid = mid(r.down.L); return r;
   }
   #transition(duration) { this.gt = 0; this.gs = duration; this.ext.forEach((q, i) => q.copy(this.shown[i])) }     // the old pose keeps moving and melts into the new one ("dead blending")
@@ -84,11 +84,11 @@ export class Character {
     const gaze = m >= .08 ? clamp(wrap(atan2(g.x, g.z) - this.yaw), -1, 1) * .55 : 0; spring(this.look, gaze, 2.5, 1, dt); if (abs(this.look.x) > 1e-3) { k.chest.rotateY(this.look.x * .35); k.head.rotateY(this.look.x * .65) }
     this.layers?.(k, dt, this);                                               // small additive motion of your own (breath, balance, gaze): rotate bones here, the raw pose is restored every frame
     root.updateMatrixWorld(true);
-    if (D_) { for (const f of this.feet) f.offset.set(0, 0, 0); this.lowered = 0; if (D_.floor) { const low = min(...['footL', 'footR', 'toeL', 'toeR'].map(n => k[n].getWorldPosition(this.v[0]).y)) - D_.y - .012; if (low < 0) { this.lean.position.y -= low; root.updateMatrixWorld(true) } } this.#reach(D_, dt); if (D_.pose) this.#pose(D_.pose); if (D_.spin) this.#spin(D_.spin) } else { this.#plantFeet(dt, f0, mv, kw, cycle); if (this.feet.some(f => (f.up || 0) + (f.back || 0) > .002)) this.#reach({}, dt) } this.#drag(dt, D_); this.first = false;
+    if (D_) { for (const f of this.feet) f.offset.set(0, 0, 0); this.lowered = 0; if (D_.floor) { const low = min(...['footL', 'footR', 'toeL', 'toeR'].map(n => k[n].getWorldPosition(this.v[0]).y)) - D_.y - .012; if (low < 0) { this.lean.position.y -= low; root.updateMatrixWorld(true) } } this.#reach(D_, dt); if (D_.plant) for (const f of D_.plant) if (f.w > .01) this.#limb(k['thigh' + f.n], k['shin' + f.n], k['foot' + f.n], this.v[8].set(f.x, f.y, f.z), f.w, true); if (D_.pose) this.#pose(D_.pose); if (D_.spin) this.#spin(D_.spin) } else { this.#plantFeet(dt, f0, mv, kw, cycle); if (this.feet.some(f => (f.up || 0) + (f.back || 0) > .002)) this.#reach({}, dt) } this.#drag(dt, D_); this.first = false;
   }
   // no limb turns faster than muscles allow; what is on screen is what the next transition starts from
   #drag(dt, d) {
-    if (d && !this.first) { let n = 0; for (const [i, w] of this.limbs) { if (d.hands && w === 17 || !d.pose && w === 22) continue; const a = this.shown[i], b = this.boneList[i].quaternion, g = a.angleTo(b); if (g > w * dt) { b.copy(this.q[0].copy(a).slerp(b, w * dt / g)); n++ } } if (n) this.root.updateMatrixWorld(true) }
+    if (d && !this.first) { let n = 0; for (const [i, w] of this.limbs) { const m = (d.hands && w === 17 ? 24 : w) * dt, a = this.shown[i], b = this.boneList[i].quaternion, g = a.angleTo(b); if (g > m) { b.copy(this.q[0].copy(a).slerp(b, m / g)); n++ } } if (n) this.root.updateMatrixWorld(true) }
     this.boneList.forEach((b, i) => this.shown[i].copy(b.quaternion));
   }
   // hands that really touch: drive.hands = { L: {x, y, z, w}, R: … }, w is how much of the arm follows. drive.solid = a box {x0, x1, y0, y1, z0, z1} the feet pass over, not through
