@@ -6,16 +6,19 @@
 
 A skill that takes games from a one-sentence request to a finished, carefully made result: maps, props, characters, machines, effects, sound and game feel. It teaches Claude to choose a direction, give every object its own idea, **measure** what the eye misses, and criticise its own work before showing it.
 
-![A runner with a yellow scarf crosses foggy rooftops](docs/images/rooftop-run.gif)
-<sub>**Carpet Day.** Fog has filled the streets and the whole city airs its carpets on the roofs. Playable in the browser.</sub>
+[![A runner with a backpack flips across rooftops](docs/images/flowline.gif)](docs/video/flowline.mp4)
 
-Everything in this showcase was made by Claude following the skill, in several rounds of looking and fixing. No bought or downloaded art; only the human bodies and their base clips come from the bundled CC0 packs. Source: [`examples/ebbrock`](examples/ebbrock) (with models) and [`examples/rooftops`](examples/rooftops) (playable).
+<sub>**Flow line.** [Watch the full video with sound](docs/video/flowline.mp4) (14 s).</sub>
+
+Everything in this showcase was made by Claude following the skill, in several rounds of looking and fixing. No bought or downloaded art; only the human bodies and their base clips come from the bundled CC0 packs. Source: [`examples/flowline`](examples/flowline), [`examples/ebbrock`](examples/ebbrock) (with models) and [`examples/rooftops`](examples/rooftops) (playable).
 
 ## Showcase
 
 ### Rooftop parkour
 
 Vault, leap, slide, catch, wall run: the player only holds a direction. The runner sees each obstacle, picks a move and bends the clip so that the hand lands on the real edge.
+
+![A runner with a yellow scarf crosses foggy rooftops](docs/images/rooftop-run.gif)
 
 A high drop turns into a roll, and the roll into the next stride. The pigeons leave before you arrive.
 
@@ -114,7 +117,7 @@ Then react in plain words: "it looks plain", "they all look alike", "it has no w
 
 ## Limits
 
-- Ebbrock was rendered in Blender, not in a game engine; the rooftops run in three.js. The GLB models carry plain colours; the painted unevenness you see in the pictures is a Blender material.
+- Flow line and Ebbrock were rendered in Blender, not in a game engine; the rooftops run in three.js. The GLB models carry plain colours; the painted unevenness you see in the pictures is a Blender material.
 - The controller was tested with one character on flat ground, in a desktop browser engine. Slopes and real phones weren't tested.
 - Parkour knows axis-aligned boxes only. No hanging, ladders, swinging, sideways wall runs, slopes or moving platforms yet.
 - It doesn't stop arms from entering the body; the guides explain how to measure and fix that.

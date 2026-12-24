@@ -85,6 +85,14 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
+### A realistic clip
+
+Send a link or a picture and say "like this". The skill breaks the reference down first (camera, light, surfaces, rhythm), then films in Blender:
+
+[![Flow line](docs/images/flowline.gif)](docs/video/flowline.mp4)
+
+The scene's code: [`examples/flowline`](examples/flowline).
+
 ### Parkour
 
 `parkour.js` adds vaulting, climbing, wall runs, slides, leaps and rolls. Describe your roofs as boxes and call `parkour.update` instead of `hero.update`:

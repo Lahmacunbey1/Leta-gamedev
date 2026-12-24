@@ -101,6 +101,14 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
+### Gerçekçi video
+
+Bir bağlantı ya da görsel gönderip "bunun gibi" de. Skill önce örneği çözümler (kamera, ışık, yüzeyler, ritim), sonra Blender'da çeker:
+
+[![Çatı akışı](docs/images/flowline.gif)](docs/video/flowline.mp4)
+
+Sahnenin kodu: [`examples/flowline`](examples/flowline).
+
 ### Parkur
 
 `parkour.js` engelden atlama, tırmanma, duvar koşusu, kayma, boşluk atlama ve takla ekler. Çatıları kutu olarak tarif et, `hero.update` yerine `parkour.update` çağır:

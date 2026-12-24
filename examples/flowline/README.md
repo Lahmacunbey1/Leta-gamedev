@@ -10,4 +10,6 @@ python3 sound.py motion.json sound.wav 140 986     # sound from the same events
 ffmpeg -framerate 30 -pattern_type glob -i 'frames/0*.png' -i sound.wav -pix_fmt yuv420p -shortest film.mp4
 ```
 
+[![Flow line](../../docs/images/flowline.gif)](../../docs/video/flowline.mp4)
+
 The method is written down in [realistic film quality](../../letadev/references/realistic-film.md). Mannequin and base clips: Quaternius, CC0. Everything else: MIT.
