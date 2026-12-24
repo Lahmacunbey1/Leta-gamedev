@@ -1,0 +1,16 @@
+// All sounds are made here from noise and sines; nothing is loaded.
+export class Sound {
+  constructor() { this.off = false }
+  start() { try { const A = this.A = new (window.AudioContext || window.webkitAudioContext)(); A.resume(); this.out = A.createGain(); this.out.gain.value = .8; const k = A.createDynamicsCompressor(); this.out.connect(k).connect(A.destination); const b = this.b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const w = A.createBufferSource(); w.buffer = b; w.loop = true; const f = this.wf = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; this.wg = A.createGain(); this.wg.gain.value = .02; w.connect(f).connect(this.wg).connect(this.out); w.start(); const c = A.createBufferSource(); c.buffer = b; c.loop = true; c.playbackRate.value = .4; const l = A.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 170; const g = A.createGain(); g.gain.value = .07; c.connect(l).connect(g).connect(this.out); c.start(); document.addEventListener('visibilitychange', () => document.hidden ? A.suspend() : A.resume()) } catch { this.A = null } }
+  mute() { this.off = !this.off; if (this.A) this.out.gain.value = this.off ? 0 : .8; return this.off }
+  wind(s, dt) { if (!this.A) return; const t = this.A.currentTime; this.wg.gain.setTargetAtTime(.015 + .07 * Math.min(1.4, s) ** 2, t, .25); this.wf.frequency.setTargetAtTime(320 + 420 * s, t, .3) }
+  n(len, freq, q, vol, type = 'bandpass', to) { const A = this.A; if (!A) return; const t = A.currentTime, s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = this.b; f.type = type; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + len); f.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.004, len / 4)); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 1.5, len + .02) }
+  s(len, a, b, vol, type = 'sine', at = 0) { const A = this.A; if (!A) return; const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(this.out); o.start(t); o.stop(t + len + .02) }
+  step(w) { const r = .85 + Math.random() * .3; this.n(.09, 1700 * r, .7, .10 + .16 * w); this.s(.09, 120 * r, 62, .16 + .2 * w); this.n(.12, 5200 * r, .8, .03 + .03 * w) }
+  touch(w) { this.n(.07, 900 + Math.random() * 500, .8, .3 * w); this.s(.07, 170, 90, .16 * w) }
+  jump(t) { this.n(.12, 1300, .7, .22); this.s(.12, 105, 60, .3); this.n(t ? .5 : .3, 380, .9, t ? .22 : .1, 'bandpass', t ? 1300 : 800) }
+  land(p) { this.s(.22, 95, 42, .35 + .45 * p); this.n(.16, 850, .5, .25 + .3 * p); this.n(.3, 4200, .7, .05 + .06 * p) }
+  roll() { this.n(.45, 520, .7, .3, 'bandpass', 240) }
+  grab() { this.n(.1, 620, .8, .45); this.s(.1, 150, 80, .3); this.n(.22, 2600, .7, .09) }
+  kite() { [523, 659, 784, 1047].forEach((f, i) => this.s(.5, f, f * .998, .13, 'triangle', i * .07)); this.n(.6, 900, 1, .12, 'bandpass', 3200) }
+}

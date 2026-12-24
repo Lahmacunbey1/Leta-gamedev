@@ -3,6 +3,8 @@
 //   every frame, instead of c.update: p.update(dt, {x, z, run, jump})     with auto: true the runner needs only a direction; with auto: false moves wait for jump
 //   flips: p.trick = 'front' | 'double' | 'back' | 'webster' | 'side' | 'full' for the next jump over a gap or drop; p.flip('front') on flat ground
 //   c.onEvent also gives 'trick' and 'vault' | 'climb' | 'wallrun' | 'slide' | 'leap' | 'catch' | 'drop' | 'roll' | 'touch' (a hand or foot meets an edge) | 'lost' (fell too far: put the runner back and call p.reset(x, y, z, yaw))
+//   free control, s = { free: true }: jump really flies (steer in the air, hold for height), walls stop you, edges are caught, a second press kicks off a wall; p.update(dt, {x, z, run, jump, held, trick: 'front'})
+//   vaults and climbs still happen by themselves while running at something low; events also 'grab' | 'kick' | 'wallside'
 // Boxes are axis aligned. Heights and lengths are metres and belong to a 1.8 m body.
 const { min, max, abs, hypot, sin, cos, atan2, sqrt } = Math;
 const clamp = (x, a, b) => min(b, max(a, x)), ss = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -27,7 +29,7 @@ function flip(name, u) { const K = TRICKS[name], a = u < .34 ? mix(POSE.reach, P
 export class Parkour {
   constructor(character, boxes, s = {}) {
     this.c = character; this.boxes = boxes; this.move = null; this.air = 0; this.ask = 0; this.lead = 1;
-    this.s = { auto: true, step: .35, vault: 1.3, vaultDepth: 1.1, wall: 2.7, body: 1.75, slide: .8, gap: 4.4, up: .7, grab: 1.9, down: 7, g: 13, roll: 2.4, coyote: .12, buffer: .15, tempo: 1.3, ...s };
+    this.s = { auto: true, step: .35, vault: 1.3, vaultDepth: 1.1, wall: 2.7, body: 1.75, slide: .8, gap: 4.4, up: .7, grab: 1.9, down: 7, g: 13, roll: 2.4, coyote: .12, buffer: .15, tempo: 1.3, free: false, hop: 5.1, flipHop: 5.9, steer: 11, ...s }; this.g = {}; this.R = .27;
     // the feet see the roof they are on; what is beyond the edge is handled here, not by the leg solver
     character.s.ground = (x, z) => { const y = character.y, t = this.top(x, z, y + this.s.step); return character.state === 'flight' ? t : t < y - this.s.step ? y : t };
   }
@@ -39,8 +41,13 @@ export class Parkour {
       for (const [o, d, a, e] of [[x, dx, b.x0 - .2, b.x1 + .2], [z, dz, b.z0 - .2, b.z1 + .2]]) { const m = abs(d) < 1e-6 ? null : [(a - o) / d, (e - o) / d]; if (!m) { if (o < a || o > e) t0 = Infinity; continue } t0 = max(t0, min(...m)); t1 = min(t1, max(...m)) }
       t0 += .2; t1 -= .2; if (t0 <= t1 && t0 > -.05 && t0 < reach && (!r || t0 < r.t)) r = { b, t: t0, far: t1 } } return r;
   }
+  // direction straight into the wall the runner is heading for, if the approach isn't too shallow
+  #square(d, y0, y1, reach) { const { x, z } = this.c.root.position, h = this.hit(x, z, d.x, d.z, y0, y1, reach); if (!h) return d; const b = h.b, e = h.t - .02, px = x + d.x * e, pz = z + d.z * e, gx = max(b.x0 - px, px - b.x1), gz = max(b.z0 - pz, pz - b.z1), n = gx > gz ? { x: Math.sign(d.x), z: 0 } : { x: 0, z: Math.sign(d.z) }; if (n.x * d.x + n.z * d.z < .6) return null; this.face = atan2(n.x, n.z); return n }
+  // a roof edge with a parapet on it is one wall: the box that carries the real edge
+  #edge(x, z, d, b, reach) { for (let i = 0; i < 3; i++) { const h = this.hit(x, z, d.x, d.z, b.y1 + .02, b.y1 + .4, reach); if (!h || h.b === b) break; b = h.b } return b }
   #look(d, run) {
-    const { c, s } = this, { x, z } = c.root.position, y = c.y, v = max(c.speed, 1), reach = .75 + v * .16, h = this.hit(x, z, d.x, d.z, y + s.step, y + s.body, reach + 1.2);
+    if (this.s.free) { this.face = null; d = this.#square(d, this.c.y + this.s.step, this.c.y + this.s.body, 2.2 + this.c.speed * .16); if (!d) return null }
+    const { c, s } = this, { x, z } = c.root.position, y = c.y, v = max(c.speed, 1), reach = .75 + v * .16, h = this.hit(x, z, d.x, d.z, y + s.step, y + s.body, reach + 1.2); if (h && s.free && h.b.y0 - y < s.slide) h.b = this.#edge(x, z, d, h.b, h.t + .3);
     let e = -1; for (let q = 0; q <= .5 + v * .05; q += .04) if (this.top(x + d.x * q, z + d.z * q, y + s.step) < y - s.step) { e = q; break }
     if (h && (e < 0 || h.t < e + .15) && this.top(x + d.x * (h.t - .1), z + d.z * (h.t - .1), y + s.step) > y - s.step) {     // a wall beyond a gap belongs to the leap, not to the climb
       const up = h.b.y1 - y;
@@ -51,10 +58,11 @@ export class Parkour {
       if (up <= s.vault && h.far - h.t <= s.vaultDepth && behind > y - 1.2) return this.#climb(d, h.t, h.b, { over: h.far, floor: behind });
       if (up <= s.vault) return this.#climb(d, h.t, h.b); if (up <= s.wall && run) return this.#wall(d, h.t, h.b); return null;
     }
+    if (s.free) return null;
     return e >= 0 && e < .2 + v * .03 ? this.#leap(d, e) : null;
   }
   // ---- moves: each one is a function of its own time that returns the drive for character.js
-  #start(name, step) { this.move = { name, t: 0, step }; this.c.onEvent?.(name, this.c.root.position, 1); return true }
+  #start(name, step) { this.move = { name, t: 0, step, face: this.face }; this.face = null; this.c.onEvent?.(name, this.c.root.position, 1); return true }
   // short boxes are stepped on without hands: from there an arm can't reach the top anyway
   #carry(t) { this.move.t = t; return this.move.step(t, 0) }                                                  // the rest of the frame belongs to the next move; dropping it shows as a one frame stop
   #climb(d, dist, box, over) {
@@ -116,25 +124,83 @@ export class Parkour {
     let room = 0; while (room < 3 && abs(this.top(x + d.x * (room + .3), z + d.z * (room + .3), y + .1) - y) < .05 && !this.hit(x, z, d.x, d.z, y + s.step, y + 1, room + .5)) room += .1; const k = min(1, max(room, .8) / ((v + out) / 2 * D));
     this.#start('roll', t => { const q = a + t * 1.05, f = (v * t + (out - v) * t * t / 2 / D) * k; return q >= b ? { done: true, y, speed: out * k } : { clip: 'Roll_RM', t: q, x: x + d.x * f, z: z + d.z * f, y, floor: true, speed: lerp(v, out, t / D) * k } }); return true;
   }
-  #fall(d, v) {                                                              // walked off an edge: a free fall that finds its own floor
+  // ---- free flight: real velocity, steering, walls, edges. A flip always ends as the feet arrive, because its pace follows the predicted landing
+  launch(vx, vz, vy, trick) { const c = this.c; if (this.move?.name !== 'air') c.blend(.13); this.lead = -this.lead; this.#air(vx, vz, vy, trick); return true }
+  #time(x, z, y, vx, vz, vy) { const g = this.s.g; for (let t = .06; t < 2.4; t += .06) { const Y = y + vy * t - g * t * t / 2; if (vy - g * t < 0) { const f = this.top(x + vx * t, z + vz * t, Y + .7); if (f >= Y) return t } } return 2.4 }
+  #push(x, z, y0, y1, R = this.R) { let hit = null; for (let k = 0; k < 2; k++) for (const b of this.boxes) { if (b.y1 <= y0 || b.y0 >= y1) continue; const l = x - (b.x0 - R), r = b.x1 + R - x, n = z - (b.z0 - R), f = b.z1 + R - z; if (l <= 0 || r <= 0 || n <= 0 || f <= 0) continue; const m = min(l, r, n, f); if (m === l) { x -= l; hit = { b, x: -1, z: 0 } } else if (m === r) { x += r; hit = { b, x: 1, z: 0 } } else if (m === n) { z -= n; hit = { b, x: 0, z: -1 } } else { z += f; hit = { b, x: 0, z: 1 } } } return { x, z, hit } }
+  #air(vx, vz, vy, trick, late = 0) {
+    const { c, s } = this, L = c.gait.run, foot = this.lead; let { x, z } = c.root.position, y = c.y, peak = y, u = 0, tr = trick, ut = 0, rem = this.#time(x, z, y, vx, vz, vy), T0 = rem, mid = false, side = null, was = 0, dive = false, bank = 0, spinV = 0, rise = null; const up0 = vy;
+    this.#start(tr ? 'trick' : late ? 'fall' : 'jump', (t, dt) => {
+      const g = this.g, m = hypot(g.x || 0, g.z || 0), wx = m > .1 ? g.x / max(1, m) : 0, wz = m > .1 ? g.z / max(1, m) : 0, sp = hypot(vx, vz); dt = max(dt, 1e-5);
+      if (late && t < s.coyote && this.ask > 0) { this.ask = 0; return { again: () => this.launch(vx, vz, g.trick ? s.flipHop : s.hop, g.trick) } }
+      if (g.trick && !tr && !side) { const k = this.#time(x, z, y, vx, vz, vy); if (k > .42) { tr = g.trick; ut = 0; this.move.name = 'trick'; c.blend(.12); c.onEvent?.('trick', c.root.position, 1) } }
+      // steering: strong enough to choose the landing, too weak to stop in the air
+      if (m > .1 && !side) { const top = max(sp, 3.4), a = s.steer * dt * (tr ? .7 : 1); let nx = vx + wx * a, nz = vz + wz * a; const n = hypot(nx, nz); if (n > top) { nx *= top / n; nz *= top / n } vx = nx; vz = nz } else if (!side) { vx *= 1 - .5 * dt; vz *= 1 - .5 * dt }
+      let G = s.g; if (vy > 0 && !g.held && !tr && !late && t > .07) G *= 2.1; if (side) { side.t += dt; G *= vy > 0 ? .8 : .16 + side.t * .5; vy = max(vy, -2.2) }
+      vy -= G * dt; vy = max(vy, -26); const y1 = y + vy * dt, px = x, pz = z; x += vx * dt; z += vz * dt;
+      // walls
+      const P = this.#push(x, z, y1 + .32, y1 + 1.55); x = P.x; z = P.z; const H = P.hit || (side && this.#push(x + -side.x * .1, z + -side.z * .1, y1 + .5, y1 + 1.4).hit);
+      if (H) {
+        const into = -(vx * H.x + vz * H.z), wish = -(wx * H.x + wz * H.z), along = hypot(vx, vz) > .1 ? sqrt(max(0, sp * sp - into * into)) : 0, d = { x: -H.x, z: -H.z }; H.b = this.#edge(x, z, d, H.b, this.R + .3); const reach = H.b.y1 - y1;
+        const clear = !this.hit(x, z, d.x, d.z, H.b.y1 + .05, H.b.y1 + 1.1, 1.1) && this.top(x + d.x * (this.R + .3), z + d.z * (this.R + .3), H.b.y1 + .02) >= H.b.y1 - .02;
+        if (this.ask > 0 && (reach > 1 || !clear) && t > .1) { this.ask = 0; const tx = vx + into * H.x, tz = vz + into * H.z, w = wx * H.x + wz * H.z; c.root.position.set(x, y1, z); c.y = y1; c.onEvent?.('kick', { x: x - H.x * this.R, y: y1 + .3, z: z - H.z * this.R }, 1); return { again: () => { return this.launch(tx * .8 + H.x * 4 + wx * .8, tz * .8 + H.z * 4 + wz * .8, g.trick ? 5.6 : 5.2, g.trick) } } }
+        if (clear && reach > .3 && reach < 1.95 && (wish > .3 || into > 1.5) && (vy < 3.4 || reach < 1.2) && !(tr && ut > .1 && ut < .75)) { c.root.position.set(x, y1, z); c.y = y1; return { again: () => this.#hang(d, H.b, vy) } }
+        if (!tr && !side && !rise && !this.rose && clear && reach >= 1.95 && reach < 3.1 && wish > .6 && vy > -2.5) { rise = { t: 0, a: atan2(d.x, d.z), n: 0 }; this.rose = true; vy = max(vy, 4.7); this.move.name = 'wallrun'; c.blend(.1); c.onEvent?.('wallrun', c.root.position, 1) }
+        if (!tr && !rise && (reach > 1.95 || !clear) && along > 2.4 && wish > -.4 && !side && vy < 3.5 && vy > -4 && !this.sided) { side = { x: H.x, z: H.z, t: 0 }; this.sided = true; vy = max(vy, 2.1); c.blend(.14); this.move.name = 'wallside'; c.onEvent?.('wallside', c.root.position, 1) }
+        if (into > 0) { vx += into * H.x; vz += into * H.z }
+      }
+      if (rise && ((rise.t += dt) > .42 || vy < .6)) { rise = null; c.blend(.16); this.move.name = 'jump' }
+      if (side && (!H || side.t > 1.05 || hypot(vx, vz) < 1.8 || wx * side.x + wz * side.z > .6)) { side = null; this.move.name = 'jump'; c.blend(.2) }
+      // floor, with a little forgiveness at the edge
+      let f = this.top(x, z, max(y, y1) + .02); if (vy < 0 && f < y1) for (const [ox, oz] of [[.2, 0], [-.2, 0], [0, .2], [0, -.2]]) { const q = this.top(x + ox, z + oz, y + .02); if (q >= y1 && q > f) { f = q; x += ox * .6; z += oz * .6; break } }
+      const now = hypot(vx, vz); peak = max(peak, y1); if (vy <= 0 && y1 <= f) { this.sided = this.rose = false; const drop = peak - f, go = { x: sin(c.yaw), z: cos(c.yaw) }, fwd = max(0, vx * go.x + vz * go.z); if (tr && ut < .8 || !tr && drop > s.roll) { c.root.position.set(x, f, z); c.y = f; c.speed = fwd; return { again: () => this.#roll(fwd > 1 ? { x: vx / now, z: vz / now } : go, max(fwd, 2.4)) } } return { done: true, x, z, y: f, speed: fwd, power: -vy * (tr ? .9 : 1), trick: tr } }
+      y = y1; if (vy < -23 && !this.lost) { this.lost = true; c.onEvent?.('lost', c.root.position, -vy) }
+      // heading follows the flight, or the stick when hardly moving; a flip keeps its line
+      const aim = side ? atan2(vx, vz) : now > .8 ? atan2(vx, vz) : m > .1 ? atan2(wx, wz) : c.yaw, back = tr && TRICKS[tr].pitch < 0; let turn = atan2(sin(aim - c.yaw), cos(aim - c.yaw)); if (back && abs(turn) > 1.6) turn = 0; const yaw = c.yaw + clamp(turn, -1, 1) * min(1, dt * (tr ? 4 : side ? 16 : 9)); spinV = turn;
+      const out = { x, z, y, yaw, speed: now }; rem = max(.02, this.#time(x, z, y, vx, vz, vy));
+      if (tr) { ut += clamp((1 - ut) / rem, .85, 2.5) * dt; if (ut >= 1) ut = .999; return { ...out, clip: c.s.run, t: ((foot > 0 ? .30 : .80) + L.mid) % 1 * L.d, ...flip(tr, ut) } }
+      if (rise) { was += dt * 2.3; const st = Math.floor(was * 2); if (st !== rise.n) { rise.n = st; c.onEvent?.('touch', { x: x + sin(rise.a) * this.R, y: y + .4, z: z + cos(rise.a) * this.R }, .7) } const q = atan2(sin(rise.a - c.yaw), cos(rise.a - c.yaw)); return { ...out, yaw: c.yaw + q * min(1, dt * 14), clip: c.s.run, t: ((L.mid + was) % 1) * L.d, pitch: -.42 * ss(rise.t / .12) } }
+      if (side) { const lean = (sin(yaw) * side.z - cos(yaw) * side.x) > 0 ? 1 : -1; bank += (lean * .42 - bank) * min(1, dt * 12); was += max(now, 3) * dt / L.stride * 1.05; const st = Math.floor(was * 2); if (st !== side.st) { side.st = st; c.onEvent?.('touch', { x: x - side.x * this.R, y: y + .2, z: z - side.z * this.R }, .7) } return { ...out, clip: c.s.run, t: ((L.mid + was) % 1) * L.d, spin: { roll: bank } } }
+      bank += (clamp(-spinV * .5, -.25, .25) - bank) * min(1, dt * 8); u = clamp(vy > 0 ? .5 - vy / up0 * .5 : .5 + .5 * t / (t + rem), 0, 1); if (late) u = .55;
+      const deep = peak - y + (vy * vy) / 26 > s.roll + 1.2 && rem < .19 && y - this.top(x + vx * rem, z + vz * rem, y) < 6; if (deep && peak - (y - .5) > s.roll) { if (!dive) { dive = true; c.blend(.16) } return { ...out, clip: 'Roll_RM', t: max(.2, ROLL.start - rem) } } dive = false;
+      const M = (late && t > .12) || (rem + t > .62 && u > .32 && rem > .24); if (M !== mid) { mid = M; c.blend(.17) } const q = foot > 0 ? .30 : .80;
+      const wave = mid ? sin(t * 5.2) : 0, open = mid ? ss((t - .1) / .35) * min(1, rem * 3) : 0;                                                   // long falls: arms look for balance
+      return { ...out, clip: mid ? 'NinjaJump_Idle_Loop' : c.s.run, t: mid ? t % 2 : ((q + L.mid + (u - .5) * .26) % 1 + 1) % 1 * L.d, pitch: lerp(.12, -.12, u) + (mid ? .12 : 0) - clamp((wx * vx + wz * vz) / max(1, now) < -.2 ? .15 : 0, 0, .2), spin: abs(bank) > .01 || open > .01 ? { roll: bank + wave * .05 * open, pitch: lerp(.1, -.1, u) + (mid ? .1 : 0) } : null };
+    }); this.move.air = true; return true;
+  }
+  // both hands on the edge, the body swings in and is pulled up until the climb clip fits
+  #hang(d, box, vy) {
+    const { c, s } = this, top = box.y1, x = c.root.position.x, z = c.root.position.z, y = c.y, dist = (d.x ? (d.x > 0 ? box.x0 - x : x - box.x1) : (d.z > 0 ? box.z0 - z : z - box.z1)), h = top - y, to = top - 1, T = h > 1.12 ? .13 + .26 * (h - 1) + .02 * max(0, -vy) : .001, near = dist - .52; this.sided = this.rose = false; this.face = atan2(d.x, d.z); c.blend(.13); c.onEvent?.('grab', { x: x + d.x * dist, y: top, z: z + d.z * dist }, min(1.4, .6 + max(0, -vy) * .1)); const v0 = clamp(vy, -4, 3), y0 = y;
+    this.#start('hang', t => {
+      const u = min(1, t / T), e = ss(u), yy = lerp(y0, to, e) + v0 * t * (1 - u) ** 2, w = ss(t / .07); if (t >= T) { c.root.position.set(x + d.x * near, T > .01 ? to : y, z + d.z * near); if (T <= .01) c.root.position.set(x, y, z); c.y = T > .01 ? to : y; c.speed = 1.6; this.move = null; this.face = atan2(d.x, d.z); this.#climb(d, T > .01 ? dist - near : dist, box); return this.#carry(t - T) }
+      const H = i => ({ x: x + d.x * (dist + .04) + d.z * .22 * i, y: top + .03, z: z + d.z * (dist + .04) - d.x * .22 * i, w }); return { clip: 'NinjaJump_Idle_Loop', t: .2, x: x + d.x * near * e, z: z + d.z * near * e, y: yy, speed: 1.6, hands: { L: H(1), R: H(-1) }, pitch: -.12 * sin(Math.PI * u) };
+    }); return true;
+  }
+  #fall(d, v) {    if (this.s.free) { this.c.blend(.22); return this.#air(d.x * v, d.z * v, 0, null, 1) }
+                                                              // walked off an edge: a free fall that finds its own floor
     const { c, s } = this; let { x, z } = c.root.position, y = c.y, vy = 0; c.blend(.2); this.#start('fall', (t, dt) => { vy -= s.g * dt; const ny = y + vy * dt, f = this.top(x, z, y); x += d.x * v * dt; z += d.z * v * dt; if (ny <= f) { if (vy * vy / 2 / s.g > s.roll) { c.root.position.set(x, f, z); c.y = f; this.move = null; this.#roll(d, v); return this.#carry(0) } return { done: true, y: f, speed: v, power: -vy } } y = ny; if (vy < -24 && !this.lost) { this.lost = true; c.onEvent?.('lost', c.root.position, -vy) } return { clip: 'NinjaJump_Idle_Loop', t: t % 2, x, z, y, speed: v } });
   }
 
-  reset(x, y, z, yaw = 0) { const c = this.c; this.move = null; this.lost = false; this.air = 0; c.drive = null; c.state = 'floor'; c.root.position.set(x, y, z); c.y = y; c.yaw = yaw; c.speed = 0; c.vy = 0; c.blend(.1) }
+  reset(x, y, z, yaw = 0) { const c = this.c; this.move = null; this.sided = this.rose = false; this.face = null; this.lost = false; this.air = 0; c.drive = null; c.state = 'floor'; c.root.position.set(x, y, z); c.y = y; c.yaw = yaw; c.speed = 0; c.vy = 0; c.blend(.1) }
 
   update(dt, g = {}) {
-    if (!(dt > 0)) return; dt = min(dt, .05); const { c, s } = this, m = hypot(g.x || 0, g.z || 0); this.ask = g.jump ? s.buffer : this.ask - dt;
+    if (!(dt > 0)) return; dt = min(dt, .05); const { c, s } = this, m = hypot(g.x || 0, g.z || 0); this.ask = g.jump || (s.free && g.trick) ? s.buffer : this.ask - dt; if (g.trick) this.want = g.trick; else if (this.ask <= 0) this.want = null; this.g = g;
+    if (s.free && !this.move && this.ask > 0 && c.state === 'crouch') this.ask = 0;
     if (!this.move && (c.state === 'floor' || c.state === 'drive')) {
       const d = m > .1 && c.speed > .3 ? { x: sin(c.yaw), z: cos(c.yaw) } : null, { x, z } = c.root.position, on = this.top(x, z, c.y + s.step) >= c.y - s.step; this.air = on ? 0 : this.air + dt;
-      if (d && (s.auto ? g.run || this.ask > 0 : this.ask > 0) && this.#look(d, g.run)) this.ask = 0; else if (!on && this.air > s.coyote) this.#fall(d || { x: sin(c.yaw), z: cos(c.yaw) }, c.speed);
+      if (s.free && !on && this.ask > 0 && this.air <= s.coyote || s.free && on && this.ask > 0 && (this.want || !(d && this.#look(d, true)))) {
+        const w = this.want; this.ask = 0; this.want = null; this.face = null; const h = w ? s.flipHop : s.hop, v = c.speed > .6 || m > .1 ? max(c.speed, m > .1 ? 2.2 : 0) : 0, a = m > .1 && c.speed < 1.5 ? atan2(g.x, g.z) : c.yaw, bk = w && TRICKS[w].pitch < 0; c.onEvent?.(w ? 'trick' : 'jump', c.root.position, 1); this.sided = false; this.launch(sin(a) * (bk && v < 1 ? -1.3 : v), cos(a) * (bk && v < 1 ? -1.3 : v), h, w);
+      } else if (this.move) this.ask = 0;
+      else if (d && (s.auto ? g.run || this.ask > 0 : this.ask > 0) && this.#look(d, g.run)) this.ask = 0; else if (!on && this.air > s.coyote) this.#fall(d || { x: sin(c.yaw), z: cos(c.yaw) }, c.speed);
       else if (d) { const w = this.hit(x, z, d.x, d.z, c.y + s.step, c.y + s.body, .42); if (w) c.speed = min(c.speed, max(0, (w.t - .3) * 8)) }                       // nothing fits: don't run into the wall
-      if (!this.move && d && on && this.top(x + d.x * .3, z + d.z * .3, c.y + s.step) < c.y - s.step) c.speed = min(c.speed, m > .1 && g.run ? c.speed * .8 : 1);             // toes at an edge with no roof in reach
+      if (!this.move && d && on && !(s.free && c.speed > 2.4) && this.top(x + d.x * .3, z + d.z * .3, c.y + s.step) < c.y - s.step) c.speed = min(c.speed, m > .1 && g.run ? c.speed * .8 : 1);             // toes at an edge with no roof in reach
     }
     if (this.move) {
-      const M = this.move; M.t += dt; const r = M.step(M.t, dt); 
-      if (r.done) { this.move = null; c.drive = null; c.y = r.y; c.speed = r.speed; c.phase = Math.round(c.phase * 2) / 2 + .02; c.blend(r.power ? .16 : .14); if (r.power) { c.dip.v = -r.power * (r.trick ? .55 : .4); c.onEvent?.('land', c.root.position, r.power) } if (r.fall) this.#fall({ x: sin(c.yaw), z: cos(c.yaw) }, r.speed); return c.update(dt, { ...g, jump: false }) }
-      c.drive = { yaw: c.yaw, pitch: 0, ...r }; return c.update(dt, {});
+      const M = this.move; M.t += dt; let r = M.step(M.t, dt); for (let i = 0; i < 3 && r.again; i++) { this.move = null; r.again(); this.move.t = 1e-4; r = this.move.step(1e-4, 1e-4) }
+      if (r.done) { this.move = null; if (r.x !== undefined && s.free) { c.root.position.x = r.x; c.root.position.z = r.z } c.drive = null; c.y = r.y; c.speed = r.speed; c.phase = Math.round(c.phase * 2) / 2 + .02; c.blend(r.power ? .16 : .14); if (r.power) { c.dip.v = -r.power * (r.trick ? .55 : .4); c.onEvent?.('land', c.root.position, r.power) } if (r.fall) this.#fall({ x: sin(c.yaw), z: cos(c.yaw) }, r.speed); return c.update(dt, { ...g, jump: false }) }
+      const F = this.move.face, near = F == null ? c.yaw : c.yaw + atan2(sin(F - c.yaw), cos(F - c.yaw)) * min(1, dt * 14);
+      c.drive = { yaw: near, pitch: 0, ...r }; return c.update(dt, {});
     }
-    c.drive = null; c.update(dt, { ...g, jump: g.jump && this.ask > 0 });                                                                                                      // nothing to climb or cross: an ordinary jump
+    c.drive = null; c.update(dt, { ...g, jump: !s.free && g.jump && this.ask > 0 }); if (s.free) { const q = c.root.position, P = this.#push(q.x, q.z, c.y + s.step, c.y + s.body); if (P.hit) { const nx = P.x - q.x, nz = P.z - q.z; q.x = P.x; q.z = P.z; const go = -(sin(c.yaw) * P.hit.x + cos(c.yaw) * P.hit.z); if (go > .3) c.speed *= 1 - go * min(1, dt * 14) } }                                                                                                      // nothing to climb or cross: an ordinary jump
   }
 }

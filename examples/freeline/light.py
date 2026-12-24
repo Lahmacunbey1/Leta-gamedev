@@ -1,0 +1,3 @@
+"""python3 light.py OUT     packs the three bakes into light.jpg: red = sun, green = sky light, blue = bounced sun x 4"""
+import sys, numpy as np; from PIL import Image, ImageFilter
+z = np.load(sys.argv[1] + '/bake.npz'); a = np.stack([z['sun'], z['sky'], z['bounce'] * 4], -1).astype('f4')[::-1]; a[..., 1:] = np.sqrt(a[..., 1:].clip(0, 1)); im = Image.fromarray((a.clip(0, 1) * 255).astype('u1')); r, g, b = im.split(); m = ImageFilter.MedianFilter(3); f = ImageFilter.GaussianBlur(.6); Image.merge('RGB', (r, g.filter(m).filter(f), b.filter(m).filter(f))).save(sys.argv[1] + '/light.jpg', quality=91, subsampling=0)

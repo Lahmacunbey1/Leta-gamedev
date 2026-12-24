@@ -168,3 +168,20 @@ Check the current manual before you write engine code from memory; these interfa
 `scripts/parkour_test.js` runs one fixed course and any number of random ones, and reports finished courses, depth of feet and head in walls, hand distance from the edge, speed jumps and joint pops, plus pictures.
 
 Run it after every change to a move. Random courses find what a hand-built level hides: all of them must finish. Then look at the pictures; the numbers don't see an ugly pose. State the numbers you measured, not "it works".
+
+## Free control
+
+`new Parkour(c, boxes, { free: true })` for games where the player goes wherever they like. Call `p.update(dt, { x, z, run, jump, held, trick })`; `jump` and `trick` are true for one frame, `held` while the button is down.
+
+- **The jump is real velocity**, not a chosen arc: steering is strong enough to pick the landing (11 m/s²), too weak to stop. Releasing early cuts the height.
+- **Flips follow the predicted landing.** Every frame the time to the floor is worked out again and the turn runs at the pace that ends as the feet arrive, so steering or a lower roof never leaves the body upside down. Landing with less than 80 % of the turn done becomes a roll.
+- **Walls answer by what the stick says:** an edge within 1.95 m of the feet is caught, up to 3.1 m gets two steps up first, a shallow approach runs along the wall, a new press kicks off.
+- Forgiveness: 0.12 s after leaving an edge a jump still counts, 0.15 s before landing it is remembered, 20 cm short of a roof still lands.
+- Boxes stacked at an edge (roof plus parapet) are one wall; look for the top one or the runner stops dead.
+- Transitions start from the pose that was **on screen**, inverse kinematics and flip included. Starting from the clip pose jumped up to 70° in one frame, and motion blur had hidden it in the film.
+- `c.layers = (bones, dt) => ...` adds small motion on top of every clip: breath that grows with effort, arms out at an edge, a head that looks where the camera looks.
+- Test with random thumbs on the real map (`NaN`, steps over 20 cm, body inside a wall), then let a bot try to reach every collectable.
+
+## The look of a film in a browser
+
+Bake sun and sky light separately (red and green of one picture), multiply the live character shadow into the sun part only, draw everything beyond about 100 m into one panorama, and light the character by casting rays from it to the sun and sky. Use the same tone curve as the film. A complete example: `examples/freeline` in the repository.

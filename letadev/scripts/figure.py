@@ -33,7 +33,9 @@ def neighbours(n, F):
 def pc2(o, path, S, start):
     with open(path, 'wb') as f: f.write(b'POINTCACHE2\0' + struct.pack('<iiffi', 1, S.shape[1], 0., 1., S.shape[0])); f.write(S.astype('<f4').tobytes())
     m = o.modifiers.new('cache', 'MESH_CACHE'); m.cache_format = 'PC2'; m.filepath = path; m.frame_start = start; m.interpolation = 'LINEAR'
+PARTS, LAST = [], {}                                                                                  # after build(): (name, points in bind pose, weights, looseness, faces, material index) for a real-time export
 def build(bake, folder, mat):
+    PARTS.clear()
     os.makedirs(folder, exist_ok=True); P, F, D, ibm, names = body(); data = json.load(open(bake)); fr = np.array(data['frames']).reshape(len(data['frames']), -1, 4, 4).transpose(0, 1, 3, 2); order = [data['bones'].index(n) for n in names]; SK = np.einsum('fjab,jbc->fjac', fr[:, order], ibm)
     # one skin instead of separate mannequin parts
     o = mesh('tmp', P, F, []); r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = .0085; s = o.modifiers.new('s', 'CORRECTIVE_SMOOTH' if 0 else 'SMOOTH'); s.factor = .5; s.iterations = 7; dg = bpy.context.evaluated_depsgraph_get(); m = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); q = bpy.data.objects.new('skin', m); V, N, Q = tri(q); bpy.data.objects.remove(o)
@@ -44,16 +46,16 @@ def build(bake, folder, mat):
     for _ in range(4): W = .5 * W + .5 * lap(W)
     ix = {n: i for i, n in enumerate(names)}; G = lambda *p: W[:, [i for n, i in ix.items() if any(x in n for x in p)]].sum(1); torso = G('hips', 'spine'); arm = G('upper_arm', 'forearm', 'hand', 'finger', 'thumb', 'f_'); head = G('head', 'neck'); leg = G('thigh', 'shin', 'foot', 'toe'); foot = G('foot', 'toe'); y = V[:, 1]; x = V[:, 0]; ax = np.abs(x)
     print('body', len(V), 'height', y.min(), y.max(), 'front +z', V[head > .5][:, 2].min(), V[head > .5][:, 2].max())
-    out = []; skin = lambda X, w: np.einsum('fjab,vb->fjva', SK, np.c_[X, np.ones(len(X))]) if 0 else np.stack([np.einsum('vab,vb->va', np.einsum('vj,jab->vab', w, S), np.c_[X, np.ones(len(X))])[:, :3] for S in SK])
+    out = []; skin = lambda X, w: (LAST.update(X=X, w=w, free=None), np.einsum('fjab,vb->fjva', SK, np.c_[X, np.ones(len(X))]) if 0 else np.stack([np.einsum('vab,vb->va', np.einsum('vj,jab->vab', w, S), np.c_[X, np.ones(len(X))])[:, :3] for S in SK]))[1]
     def soft(X, w, Fc, free, f0, damp, lim):                                                        # loose cloth: every point is a spring on its place on the body, the hem the softest
-        T = skin(X, w); lp, _ = neighbours(len(X), Fc); O = T.copy(); d = np.zeros_like(X); v = np.zeros_like(X); k = (2 * math.pi * f0) ** 2; h = 1 / 60; ph = X[:, 0] * 19 + X[:, 1] * 9
+        T = skin(X, w); LAST['free'] = free; lp, _ = neighbours(len(X), Fc); O = T.copy(); d = np.zeros_like(X); v = np.zeros_like(X); k = (2 * math.pi * f0) ** 2; h = 1 / 60; ph = X[:, 0] * 19 + X[:, 1] * 9
         for i in range(1, len(T)):
             a = (T[min(i + 1, len(T) - 1)] - 2 * T[i] + T[i - 1]) / h / h; a = np.clip(a, -60, 60); vel = (T[i] - T[i - 1]) / h; wind = -vel * 1.2 + np.stack([np.sin(i * .37 + ph), .5 * np.sin(i * .53 + ph * 1.3), np.cos(i * .31 + ph)], -1) * np.linalg.norm(vel, axis=1, keepdims=True) * 1.9
             for _ in range(2): v += (-k * d - 2 * damp * 2 * math.pi * f0 * v - .3 * a + wind) * h / 2; d += v * h / 2
             d = .75 * d + .25 * lp(d); n = np.linalg.norm(d, axis=1, keepdims=True); d *= np.minimum(1, lim / np.maximum(n, 1e-6)); O[i] = T[i] + d * free[:, None]
         nr = X - X.mean(0); return O
     def add(name, S, Fc, mats, mi=None, thick=0, start=0):
-        o = mesh(name, conv(S[0]), Fc, mats, mi); pc2(o, os.path.abspath(f'{folder}/{name}.pc2'), conv(S), start)
+        PARTS.append((name, LAST['X'], LAST['w'], LAST['free'], Fc, mi)); o = mesh(name, conv(S[0]), Fc, mats, mi); pc2(o, os.path.abspath(f'{folder}/{name}.pc2'), conv(S), start)
         if thick: t = o.modifiers.new('t', 'SOLIDIFY'); t.thickness = thick; t.offset = 1
         out.append(o); return o
     add('skin', skin(V, W), Q, [mat['suit']])
