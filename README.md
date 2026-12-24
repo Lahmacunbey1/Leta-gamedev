@@ -1,6 +1,6 @@
-# Leta-gamedev
+# Letadev
 
-**`game-dev`, a craft skill for Claude**
+**A game and animation craft skill for Claude**
 
 **English** · [Tutorial](TUTORIAL.md) · [Türkçe rehber](TUTORIAL.tr.md)
 
@@ -20,11 +20,11 @@ Ask an AI for "a running character" and you usually get the first version that w
 
 | Part | What it does |
 | --- | --- |
-| [`SKILL.md`](game-dev/SKILL.md) | The method: three passes, from complaint to cause, the work loop, a delivery checklist |
-| [`references/`](game-dev/references) | 12 guides: one-prompt workflow, living animation, animation sources and licences, craft, care, visual detail, game feel, smoothness, sound, gameplay, test bench, Godot 4 |
-| [`assets/human.glb`](game-dev/assets) | Skinned mannequin with 16 clips, 986 KB, CC0 |
-| [`assets/character.js`](game-dev/assets/character.js) | Character controller for three.js: foot locking, stride warping, interruptible transitions, lean from acceleration |
-| [`scripts/`](game-dev/scripts) | 11 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
+| [`SKILL.md`](letadev/SKILL.md) | The method: three passes, from complaint to cause, the work loop, a delivery checklist |
+| [`references/`](letadev/references) | 12 guides: one-prompt workflow, living animation, animation sources and licences, craft, care, visual detail, game feel, smoothness, sound, gameplay, test bench, Godot 4 |
+| [`assets/human.glb`](letadev/assets) | Skinned mannequin with 16 clips, 986 KB, CC0 |
+| [`assets/character.js`](letadev/assets/character.js) | Character controller for three.js: foot locking, stride warping, interruptible transitions, lean from acceleration |
+| [`scripts/`](letadev/scripts) | 11 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
 
 ![The 16 bundled clips](docs/images/clips.png)
 
@@ -32,7 +32,7 @@ Ask an AI for "a running character" and you usually get the first version that w
 
 **Claude (web, desktop)**
 
-1. Download [`game-dev.zip`](dist/game-dev.zip).
+1. Download [`letadev.zip`](dist/letadev.zip).
 2. In Claude open **Customize → Skills**, press **+**, then **Create skill → Upload a skill**, and choose the zip.
 3. If skills don't run, turn on code execution and file creation under **Settings → Capabilities**.
 
@@ -43,14 +43,14 @@ Menu names change from time to time; the [help page](https://support.claude.com/
 ```bash
 git clone https://github.com/Lahmacunbey1/Leta-gamedev.git
 mkdir -p ~/.claude/skills
-cp -r Leta-gamedev/game-dev ~/.claude/skills/
+cp -r Leta-gamedev/letadev ~/.claude/skills/
 ```
 
 For a single project copy it to `.claude/skills/` inside that project instead.
 
 ## Use
 
-Just describe what you want; the skill loads by itself. You can also name it: "use the game-dev skill".
+Just describe what you want; the skill loads by itself. You can also name it: "use the letadev skill".
 
 > Make a courier running to catch the last bus. Wet street at night. I want to control him on my phone.
 
@@ -76,3 +76,7 @@ Then react in plain words: "the feet slide", "running has no weight", "it looks 
 
 - Mannequin and clips: [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) by Quaternius, CC0.
 - Transition method: ["Dead Blending"](https://theorangeduck.com/page/dead-blending) by Daniel Holden.
+
+## Licence
+
+[MIT](LICENSE) for the guides, scripts and controller. The mannequin and its clips (`letadev/assets/human.glb`) stay [CC0](letadev/assets/LICENSE.txt).

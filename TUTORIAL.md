@@ -8,7 +8,7 @@ You don't need to know how to code. If you do, sections 5 and 6 are for you.
 
 Follow [Install](README.md#install). Then open a **new** chat and write:
 
-> Which files does the game-dev skill include?
+> Which files does the letadev skill include?
 
 If Claude lists guides, scripts and a human model, it works.
 
@@ -53,7 +53,7 @@ This is a real example. The feedback was "hands go into the body"; the arm was m
 
 ## 5. The bundled motion pack
 
-`game-dev/assets/human.glb` holds 16 clips and may be used commercially (CC0):
+`letadev/assets/human.glb` holds 16 clips and may be used commercially (CC0):
 
 ![The clips](docs/images/clips.png)
 
@@ -75,14 +75,14 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
-In Godot, Unity, Unreal and Blender, import the same GLB; [animation sources](game-dev/references/animation-sources.md) explains the setup.
+In Godot, Unity, Unreal and Blender, import the same GLB; [animation sources](letadev/references/animation-sources.md) explains the setup.
 
 ## 6. Measuring clips yourself
 
 A clip's name can mislead: one "Jog" we measured moved at 5.9 m/s with only 128 steps a minute, so slowed down it looked like a moon walk. Measure first (needs Python and `numpy`):
 
 ```bash
-cd game-dev
+cd letadev
 python3 scripts/clip_inspect.py assets/human.glb Walk_Loop Sprint_Loop
 ```
 
@@ -100,7 +100,7 @@ python3 scripts/clip_extract.py big_pack.glb mine.glb Idle_Loop Walk_Loop --no-i
 
 ## 7. If something goes wrong
 
-- **The skill doesn't load:** write "use the game-dev skill" and start a new chat after installing.
-- **Upload is refused:** upload the zip as it is; the folder inside must stay named `game-dev`.
+- **The skill doesn't load:** write "use the letadev skill" and start a new chat after installing.
+- **Upload is refused:** upload the zip as it is; the folder inside must stay named `letadev`.
 - **You want Mixamo clips:** download them with your own Adobe account and attach them. Don't put the raw files in a public repository.
 - **You'll sell the game:** check every licence. LAFAN1 and Bandai Namco motion data are non-commercial.

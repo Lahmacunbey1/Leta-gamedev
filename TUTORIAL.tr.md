@@ -8,7 +8,7 @@ Kod bilmen gerekmez. Biliyorsan 5. ve 6. bölümler sana göre. Skill'in içi İ
 
 **Claude (web, masaüstü)**
 
-1. [`game-dev.zip`](dist/game-dev.zip) dosyasını indir.
+1. [`letadev.zip`](dist/letadev.zip) dosyasını indir.
 2. Claude'da **Customize → Skills** bölümünü aç, **+** düğmesine bas, **Create skill → Upload a skill** de ve zip'i seç.
 3. Skill çalışmıyorsa **Settings → Capabilities** altında kod çalıştırma ve dosya oluşturmayı aç.
 
@@ -19,12 +19,12 @@ Menü adları zamanla değişebilir, güncel hâli [yardım sayfasında](https:/
 ```bash
 git clone https://github.com/Lahmacunbey1/Leta-gamedev.git
 mkdir -p ~/.claude/skills
-cp -r Leta-gamedev/game-dev ~/.claude/skills/
+cp -r Leta-gamedev/letadev ~/.claude/skills/
 ```
 
 Sonra **yeni** bir sohbet açıp şunu yaz:
 
-> game-dev skill'inde hangi dosyalar var?
+> letadev skill'inde hangi dosyalar var?
 
 Claude rehberleri, betikleri ve insan modelini sayıyorsa kurulum tamamdır.
 
@@ -69,7 +69,7 @@ Bu gerçek bir örnek. Geri bildirim "eller vücudun içine giriyor" idi; kol ö
 
 ## 5. Hazır hareket paketi
 
-`game-dev/assets/human.glb` içinde 16 klip var, ticari işte kullanılabilir (CC0):
+`letadev/assets/human.glb` içinde 16 klip var, ticari işte kullanılabilir (CC0):
 
 ![Klipler](docs/images/clips.png)
 
@@ -91,14 +91,14 @@ hero.update(dt, { x, z, run: true, jump: false });
 hero.play('Punch_Cross');
 ```
 
-Godot, Unity, Unreal ve Blender'da aynı GLB'yi içe aktar; kurulumu [animasyon kaynakları](game-dev/references/animation-sources.md) dosyasında (İngilizce).
+Godot, Unity, Unreal ve Blender'da aynı GLB'yi içe aktar; kurulumu [animasyon kaynakları](letadev/references/animation-sources.md) dosyasında (İngilizce).
 
 ## 6. Klipleri kendin ölçmek
 
 Klibin adı yanıltabilir: ölçtüğümüz bir "Jog" 5,9 m/sn hızda dakikada yalnız 128 adım atıyordu, yavaşlatınca ay yürüyüşüne dönüyordu. Önce ölç (Python ve `numpy` ister):
 
 ```bash
-cd game-dev
+cd letadev
 python3 scripts/clip_inspect.py assets/human.glb Walk_Loop Sprint_Loop
 ```
 
@@ -116,7 +116,7 @@ python3 scripts/clip_extract.py buyuk_paket.glb benim.glb Idle_Loop Walk_Loop --
 
 ## 7. Sorun çıkarsa
 
-- **Skill devreye girmiyor:** "game-dev skill'ini kullan" yaz ve kurduktan sonra yeni sohbet aç.
-- **Yükleme reddediliyor:** zip'i olduğu gibi yükle; içindeki klasörün adı `game-dev` kalmalı.
+- **Skill devreye girmiyor:** "letadev skill'ini kullan" yaz ve kurduktan sonra yeni sohbet aç.
+- **Yükleme reddediliyor:** zip'i olduğu gibi yükle; içindeki klasörün adı `letadev` kalmalı.
 - **Mixamo klibi istiyorsun:** kendi Adobe hesabınla indirip sohbete ekle. Ham dosyaları herkese açık depoya koyma.
 - **Oyunu satacaksın:** her lisansı kontrol et. LAFAN1 ve Bandai Namco hareket verileri ticari kullanıma kapalı.

@@ -1,9 +1,9 @@
 ---
-name: game-dev
+name: letadev
 description: A working method that takes game and animation requests from a single prompt to a finished, finely crafted, creative result. Includes a ready human model, 16 commercially usable animation clips, a tested character controller and measuring scripts. Start with this skill whenever you build, fix or review a game, character, walk, run, jump, combat, vehicle, effect, menu, camera, sound, graphics or performance work, even if the request is one sentence ("make a walking man", "make a 3D game"). Also use it for questions about animation sources, mocap, Mixamo, licences or retargeting, for trailers, and when the user says things like "too plain", "no detail", "lazy", "puppet-like", "toy-like", "feet are sliding", "hands go through the body", "running has no weight", "it jitters" or "it stutters". Works for Godot, Unity, Unreal and the web.
 ---
 
-# Game making
+# Letadev: game making
 
 This skill first gives you **an eye and working habits**. Next to that it holds a tested starting point for human motion, the one thing that is a waste of effort to build from zero. It grew out of a long game project, from the work the user sent back. Don't memorise the rules; understand the reason written beside each one. The reason also gives the right answer in cases not covered here.
 
