@@ -40,6 +40,14 @@ It decides by itself: vault, climb, wall run, slide, leap, catch, drop, roll. Wh
 | Catch | roof above hand height across a gap | leap that aims for the edge, then climb | Body hits the wall side: shake, dust, a grunt |
 | Drop and roll | falls above about 2.4 m | arms reach first, over one shoulder, up into a run | The roll turns falling speed into running speed |
 
+**Flips** are built in as poses, not clips: `front`, `double`, `back`, `webster`, `side`, `full`. Set `parkour.trick = 'side'` and the next jump over a gap or down a drop uses it; `parkour.flip('webster')` does one on flat ground and returns false when there is no room. What makes a flip believable:
+
+- The body turns about its centre of mass; that point follows a plain ballistic arc.
+- Turning is slow while open and fast while tucked. Constant rotation looks like a spit.
+- Arms reach up first, then pull in; the body opens **before** landing and looks for the ground.
+- It needs .7 – .9 s of air. If the jump is shorter, don't squeeze a flip into it.
+- The landing goes deep into the knees, then turns into the next stride.
+
 Add variety by **state**, not by dice: tired runners put a knee on the edge, proud ones clear it without a hand.
 
 ## 4. Seeing the obstacle

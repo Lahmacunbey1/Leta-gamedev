@@ -1,7 +1,8 @@
 // Rooftop parkour on top of character.js (three.js r180). It looks ahead, picks a move and bends the clip so hands and feet meet the real edge.
 //   const c = new Character(THREE, gltf), p = new Parkour(c, boxes)       gltf: human_parkour.glb      boxes: [{x0, x1, y0, y1, z0, z1}, …] roofs, walls, vents, bars
 //   every frame, instead of c.update: p.update(dt, {x, z, run, jump})     with auto: true the runner needs only a direction; with auto: false moves wait for jump
-//   c.onEvent also gives 'vault' | 'climb' | 'wallrun' | 'slide' | 'leap' | 'catch' | 'drop' | 'roll' | 'touch' (a hand or foot meets an edge) | 'lost' (fell too far: put the runner back and call p.reset(x, y, z, yaw))
+//   flips: p.trick = 'front' | 'double' | 'back' | 'webster' | 'side' | 'full' for the next jump over a gap or drop; p.flip('front') on flat ground
+//   c.onEvent also gives 'trick' and 'vault' | 'climb' | 'wallrun' | 'slide' | 'leap' | 'catch' | 'drop' | 'roll' | 'touch' (a hand or foot meets an edge) | 'lost' (fell too far: put the runner back and call p.reset(x, y, z, yaw))
 // Boxes are axis aligned. Heights and lengths are metres and belong to a 1.8 m body.
 const { min, max, abs, hypot, sin, cos, atan2, sqrt } = Math;
 const clamp = (x, a, b) => min(b, max(a, x)), ss = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -9,6 +10,19 @@ const clamp = (x, a, b) => min(b, max(a, x)), ss = x => (x = clamp(x, 0, 1), x *
 const CLIMB = { edge: .68, hand: .13, off: .22, foot: .27, end: .66 };
 
 const ROLL = { start: .42, end: .9 };                                      // Roll_RM: hands reach the ground at .42 s, the body is up on its feet at .9 s
+
+// Flips. Poses are metres from the hip centre: x left, y up, z forward. The turn is fast while tucked and slow while open, as in a real body.
+const POSE = {
+  reach: { curl: -.15, head: -.15, feet: { L: [.1, -.74, -.32], R: [-.1, -.72, .12] }, hands: { L: [.2, .95, .22], R: [-.2, .95, .22] } },
+  tuck: { curl: 1.0, head: .55, feet: { L: [.12, -.24, .16], R: [-.12, -.26, .18] }, hands: { L: [.17, -.02, .46], R: [-.17, -.04, .47] } },
+  split: { curl: .55, head: .3, feet: { L: [.12, -.62, -.42], R: [-.12, -.42, .42] }, hands: { L: [.5, .25, .2], R: [-.42, .1, .4] } },
+  straddle: { curl: .7, head: .2, feet: { L: [.3, -.36, .3], R: [-.3, -.36, .3] }, hands: { L: [.3, -.02, .4], R: [-.3, -.02, .4] } },
+  open: { curl: .25, head: .35, feet: { L: [.13, -.74, .2], R: [-.12, -.7, .3] }, hands: { L: [.5, .42, .22], R: [-.5, .42, .22] } },
+  land: { curl: .5, head: -.1, feet: { L: [.13, -.6, .1], R: [-.13, -.56, .22] }, hands: { L: [.42, .1, .3], R: [-.42, .1, .3] } } };
+export const TRICKS = { front: { pitch: 1, mid: 'tuck' }, double: { pitch: 2, mid: 'tuck' }, back: { pitch: -1, mid: 'tuck' }, webster: { pitch: 1, mid: 'split' }, side: { roll: 1, mid: 'straddle' }, full: { pitch: 1, twist: 1, mid: 'tuck' } };
+const mix = (a, b, t) => { const v = (p, q) => p.map((x, i) => lerp(x, q[i], t)); return { curl: lerp(a.curl, b.curl, t), head: lerp(a.head, b.head, t), feet: { L: v(a.feet.L, b.feet.L), R: v(a.feet.R, b.feet.R) }, hands: { L: v(a.hands.L, b.hands.L), R: v(a.hands.R, b.hands.R) } } };
+const TURN = (() => { const s = [0]; for (let i = 0; i < 60; i++) { const u = (i + .5) / 60; s.push(s[i] + .35 + 1.9 * ss((u - .1) / .2) * (1 - ss((u - .68) / .2))) } return u => { const i = min(59, u * 60 | 0); return lerp(s[i], s[i + 1], u * 60 - i) / s[60] } })();
+function flip(name, u) { const K = TRICKS[name], a = u < .34 ? mix(POSE.reach, POSE[K.mid], ss((u - .08) / .24)) : u < .84 ? mix(POSE[K.mid], POSE.open, ss((u - .6) / .2)) : mix(POSE.open, POSE.land, ss((u - .84) / .16)), t = TURN(u) * 2 * Math.PI; a.w = ss(u / .1); return { pose: a, spin: { pitch: (K.pitch || 0) * t + .12 * (1 - u) * ss(u / .1), roll: (K.roll || 0) * t, twist: (K.twist || 0) * 2 * Math.PI * ss((u - .15) / .65) } } }
 
 export class Parkour {
   constructor(character, boxes, s = {}) {
@@ -75,6 +89,8 @@ export class Parkour {
     }); return true;
   }
   // find the next roof, then choose the jump that lands on it; the arc is computed, not hoped for
+  // flat ground: a flip needs no gap, only room
+  flip(name, height = 1.05) { const { c, s } = this; if (this.move || c.state !== 'floor') return false; const vy = sqrt(2 * s.g * height), T = 2 * vy / s.g, v = clamp(c.speed, 2.5, 5), d = { x: sin(c.yaw), z: cos(c.yaw) }, q = c.root.position; if (abs(this.top(q.x + d.x * v * T, q.z + d.z * v * T, c.y + s.step) - c.y) > .05 || this.hit(q.x, q.z, d.x, d.z, c.y + s.step, c.y + 2, v * T + .4)) return false; this.trick = name; this.#jump(d, { D: v * T, dy: 0, top: c.y, T, vy, v }); return true }
   #leap(d, e) {
     const { c, s } = this, { x, z } = c.root.position, y = c.y, v0 = max(c.speed, 2.2); let goal = null;
     for (let q = e + .1; q < e + s.gap; q += .06) {
@@ -82,11 +98,15 @@ export class Parkour {
       if (dy <= s.up) { let in_ = 0; while (in_ < 2.4 && abs(this.top(x + d.x * (q + in_ + .1), z + d.z * (q + in_ + .1), t + .1) - t) < .05) in_ += .1; if (in_ < .2 || this.hit(x + d.x * q, z + d.z * q, d.x, d.z, t + .1, t + 1.6, in_ + .15)) continue; const D = clamp(v0 * (2.6 + sqrt(max(0, 6.76 - 2 * s.g * dy))) / s.g, q + min(in_, .35), q + in_), a = this.#arc(D, dy, v0); if (a && a.v < 6.8) { goal = { D, dy, top: t, ...a }; break } }
       else { const D = q - CLIMB.edge + .06, a = D > .15 && this.#arc(D, dy - 1, v0); if (a && a.v < 6.6) { goal = { D, dy: dy - 1, top: t, grab: q - D, ...a }; break } }
     }
-    if (!goal) return false; const { D, dy, T, vy, v, top, grab } = goal, L = c.gait.run, foot = this.lead = -this.lead; c.blend(.12); const tuck = T > .62, rolls = !grab && (s.g * T - vy) ** 2 / 2 / s.g > s.roll; let dive = false;
-    this.#start(grab ? 'catch' : dy < -1.2 ? 'drop' : 'leap', t => {
-      if (t >= T) { const land = { done: true, y: y + dy, speed: min(v, 5.2), power: s.g * T - vy }; if (!grab && !rolls) return land; c.root.position.set(x + d.x * D, y + dy, z + d.z * D); c.y = y + dy; c.speed = v; this.move = null; if (grab) { this.#climb(d, grab, this.boxes.find(b => b.y1 === top && x + d.x * (D + grab + .1) >= b.x0 && x + d.x * (D + grab + .1) <= b.x1 && z + d.z * (D + grab + .1) >= b.z0 && z + d.z * (D + grab + .1) <= b.z1)); return this.#carry(t - T) } this.#roll(d, v); return this.#carry(t - T) }
+    if (!goal) return false; if (this.trick && !goal.grab && goal.T < .72) { const vy = goal.dy < -.5 ? 3.9 : 4.9, T = (vy + sqrt(vy * vy - 2 * s.g * goal.dy)) / s.g; Object.assign(goal, { vy, T, v: goal.D / T }) } this.#jump(d, goal); return true
+  }
+  #jump(d, goal) {
+    const { c, s } = this, { x, z } = c.root.position, y = c.y, { D, dy, T, vy, v, top, grab } = goal, trick = !grab && T > .5 && this.trick; this.trick = null; const L = c.gait.run, foot = this.lead = -this.lead; c.blend(.12); const tuck = T > .62, rolls = !grab && !trick && (s.g * T - vy) ** 2 / 2 / s.g > s.roll; let dive = false;
+    this.#start(trick ? 'trick' : grab ? 'catch' : dy < -1.2 ? 'drop' : 'leap', t => {
+      if (t >= T) { const land = { done: true, y: y + dy, speed: min(v, 5.2), power: s.g * T - vy }; if (!grab && !rolls) return { ...land, trick }; c.root.position.set(x + d.x * D, y + dy, z + d.z * D); c.y = y + dy; c.speed = v; this.move = null; if (grab) { this.#climb(d, grab, this.boxes.find(b => b.y1 === top && x + d.x * (D + grab + .1) >= b.x0 && x + d.x * (D + grab + .1) <= b.x1 && z + d.z * (D + grab + .1) >= b.z0 && z + d.z * (D + grab + .1) <= b.z1)); return this.#carry(t - T) } this.#roll(d, v); return this.#carry(t - T) }
       if (rolls && t > T - .2) { if (!dive) { dive = true; c.blend(.16) } return { clip: 'Roll_RM', t: ROLL.start - (T - t), x: x + d.x * v * t, z: z + d.z * v * t, y: y + vy * t - s.g * t * t / 2, speed: v } }        // the roll begins in the air: arms reach for the ground first
-      const u = t / T, q = foot > 0 ? .30 : .80, mid = tuck && u > .3 && u < .72; if (mid !== this.move.mid) { this.move.mid = mid; if (t > 0) c.blend(.16) }
+      if (trick) { const u = t / T; return { clip: c.s.run, t: ((foot > 0 ? .30 : .80) + L.mid) % 1 * L.d, x: x + d.x * v * t, z: z + d.z * v * t, y: y + vy * t - s.g * t * t / 2, speed: v, ...flip(trick, u) } }
+      const u = t / T, q = foot > 0 ? .30 : .80, mid = !trick && tuck && u > .3 && u < .72; if (mid !== this.move.mid) { this.move.mid = mid; if (t > 0) c.blend(.16) }
       return { clip: mid ? 'NinjaJump_Idle_Loop' : c.s.run, t: mid ? t : ((q + L.mid + (u - .5) * .22) % 1 + 1) % 1 * L.d, x: x + d.x * v * t, z: z + d.z * v * t, y: y + vy * t - s.g * t * t / 2, speed: v, pitch: lerp(.1, -.1, u) + (mid ? .12 : 0) };
     }); return true;
   }
@@ -112,7 +132,7 @@ export class Parkour {
     }
     if (this.move) {
       const M = this.move; M.t += dt; const r = M.step(M.t, dt); 
-      if (r.done) { this.move = null; c.drive = null; c.y = r.y; c.speed = r.speed; c.phase = Math.round(c.phase * 2) / 2 + .02; c.blend(r.power ? .16 : .14); if (r.power) { c.dip.v = -r.power * .4; c.onEvent?.('land', c.root.position, r.power) } if (r.fall) this.#fall({ x: sin(c.yaw), z: cos(c.yaw) }, r.speed); return c.update(dt, { ...g, jump: false }) }
+      if (r.done) { this.move = null; c.drive = null; c.y = r.y; c.speed = r.speed; c.phase = Math.round(c.phase * 2) / 2 + .02; c.blend(r.power ? .16 : .14); if (r.power) { c.dip.v = -r.power * (r.trick ? .55 : .4); c.onEvent?.('land', c.root.position, r.power) } if (r.fall) this.#fall({ x: sin(c.yaw), z: cos(c.yaw) }, r.speed); return c.update(dt, { ...g, jump: false }) }
       c.drive = { yaw: c.yaw, pitch: 0, ...r }; return c.update(dt, {});
     }
     c.drive = null; c.update(dt, { ...g, jump: g.jump && this.ask > 0 });                                                                                                      // nothing to climb or cross: an ordinary jump
