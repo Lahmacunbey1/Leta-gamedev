@@ -22,6 +22,8 @@ export class Character {
     const V = () => new T.Vector3(), Q = () => new T.Quaternion(); this.v = [...Array(9)].map(V); this.q = [...Array(5)].map(Q);
     this.last = this.boneList.map(Q); this.raw = this.boneList.map(Q); this.rawHips = V(); this.ext = this.boneList.map(Q); this.shown = this.boneList.map(Q); this.limbs = this.boneList.map((b, i) => [i, /upper_?arm|forearm/i.test(b.name) ? 17 : /thigh|shin/i.test(b.name) ? 22 : /hand|foot/i.test(b.name) ? 26 : 0]).filter(x => x[1]); this.wv = this.boneList.map(V); this.kp = [V(), V(), V(), V()]; this.gt = 9; this.gs = .2;
     this.model.updateMatrixWorld(true); const S = this.k; this.thighLen = S.shinL.getWorldPosition(V()).distanceTo(S.thighL.getWorldPosition(V())); this.shinLen = S.footL.getWorldPosition(V()).distanceTo(S.shinL.getWorldPosition(V()));
+    // how the feet stand when the figure just stands: the target of every planted step
+    this.a[this.s.idle].setEffectiveWeight(1); this.a[this.s.idle].time = 0; this.mx.update(0); this.model.updateMatrixWorld(true); this.stance = Object.fromEntries(['L', 'R'].map(n => [n, { p: S['foot' + n].getWorldPosition(V()), q: S['foot' + n].getWorldQuaternion(Q()) }])); this.a[this.s.idle].setEffectiveWeight(0);
     this.gait = { walk: this.#measure(this.s.walk), run: this.#measure(this.s.run) };
     this.feet = ['L', 'R'].map(n => ({ n, locked: false, pos: V(), pad: V(), offset: V(), last: V(), down: false }));
     this.yaw = 0; this.speed = 0; this.phase = 0; this.vy = 0; this.y = 0; this.state = 'floor'; this.t = 0; this.action = null; this.yx = { x: 0, v: 0 }; this.yz = { x: 0, v: 0 }; this.dip = { x: 0, v: 0 }; this.look = { x: 0, v: 0 }; this.mv = { x: 0, v: 0 }; this.sinceSpeed = 0; this.first = true;
@@ -84,7 +86,7 @@ export class Character {
     const gaze = m >= .08 ? clamp(wrap(atan2(g.x, g.z) - this.yaw), -1, 1) * .55 : 0; spring(this.look, gaze, 2.5, 1, dt); if (abs(this.look.x) > 1e-3) { k.chest.rotateY(this.look.x * .35); k.head.rotateY(this.look.x * .65) }
     this.layers?.(k, dt, this);                                               // small additive motion of your own (breath, balance, gaze): rotate bones here, the raw pose is restored every frame
     root.updateMatrixWorld(true);
-    if (D_) { for (const f of this.feet) f.offset.set(0, 0, 0); this.lowered = 0; if (D_.floor) { const low = min(...['footL', 'footR', 'toeL', 'toeR'].map(n => k[n].getWorldPosition(this.v[0]).y)) - D_.y - .012; if (low < 0) { this.lean.position.y -= low; root.updateMatrixWorld(true) } } this.#reach(D_, dt); if (D_.plant) for (const f of D_.plant) if (f.w > .01) this.#limb(k['thigh' + f.n], k['shin' + f.n], k['foot' + f.n], this.v[8].set(f.x, f.y, f.z), f.w, true); if (D_.pose) this.#pose(D_.pose); if (D_.spin) this.#spin(D_.spin) } else { this.#plantFeet(dt, f0, mv, kw, cycle); if (this.feet.some(f => (f.up || 0) + (f.back || 0) > .002)) this.#reach({}, dt) } this.#drag(dt, D_); this.first = false;
+    if (D_) { for (const f of this.feet) f.offset.set(0, 0, 0); this.lowered = 0; if (D_.floor) { const low = min(...['footL', 'footR', 'toeL', 'toeR'].map(n => k[n].getWorldPosition(this.v[0]).y)) - D_.y - .012; if (low < 0) { this.lean.position.y -= low; root.updateMatrixWorld(true) } } this.#reach(D_, dt); if (D_.pose) this.#pose(D_.pose); if (D_.spin) this.#spin(D_.spin); if (D_.plant) for (const f of D_.plant) if (f.w > .01) this.#plantOne(f); } else { this.#plantFeet(dt, f0, mv, kw, cycle); if (this.feet.some(f => (f.up || 0) + (f.back || 0) > .002)) this.#reach({}, dt) } this.#drag(dt, D_); this.first = false;
   }
   // no limb turns faster than muscles allow; what is on screen is what the next transition starts from
   #drag(dt, d) {
@@ -115,6 +117,11 @@ export class Character {
     const [A, D, F, H, d1, d2, d3, pl] = this.v; up.getWorldPosition(A); lo.getWorldPosition(D); end.getWorldPosition(F); end.getWorldQuaternion(this.q[3]); const a = A.distanceTo(D), b = D.distanceTo(F);
     H.lerpVectors(F, goal, w); d1.subVectors(H, A); const L = clamp(d1.length(), abs(a - b) + .08, (a + b) * .998); d1.normalize(); pl.subVectors(D, A).addScaledVector(d1, -pl.dot(d1)); if (pole) { d2.copy(pole).addScaledVector(d1, -pole.dot(d1)).normalize(); pl.normalize().multiplyScalar(1 - w).addScaledVector(d2, w) } else if (leg) { d2.set(sin(this.yaw), 0, cos(this.yaw)); d2.addScaledVector(d1, -d2.dot(d1)).normalize(); pl.addScaledVector(d2, max(0, .1 - pl.dot(d2))) } pl.normalize(); const c = clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1); H.copy(A).addScaledVector(d1, a * c).addScaledVector(pl, a * sqrt(1 - c * c));
     this.#aim(up, d2.subVectors(D, A), d3.subVectors(H, A)); lo.getWorldPosition(D); end.getWorldPosition(F); this.#aim(lo, d2.subVectors(F, D), d3.copy(A).addScaledVector(d1, L).sub(D)); if (!pole) { end.parent.getWorldQuaternion(this.q[4]).invert(); end.quaternion.copy(this.q[4].multiply(this.q[3])); end.updateMatrixWorld(true) }
+  }
+  // drive.plant = [{ n, x, y, z, w, flat, yaw, tip, pole }]: ankle in the world, flat = how much the sole follows yaw and tip (toes up = negative), pole = where the knee points
+  #plantOne(f) {
+    const { k } = this, foot = k['foot' + f.n], [q0, q1, q2] = this.q; this.#limb(k['thigh' + f.n], k['shin' + f.n], foot, this.v[8].set(f.x, f.y, f.z), f.w, true, f.pole ? (this.pY ??= new this.T.Vector3()).set(...f.pole) : undefined); if (!f.flat) return;
+    q0.setFromAxisAngle(this.v[0].set(0, 1, 0), f.yaw ?? this.yaw); q1.setFromAxisAngle(this.v[0].set(1, 0, 0), f.tip || 0); q0.multiply(q1).multiply(this.stance[f.n].q); foot.getWorldQuaternion(q1).slerp(q0, f.flat); foot.parent.getWorldQuaternion(q2).invert(); foot.quaternion.copy(q2.multiply(q1)); foot.updateMatrixWorld(true);
   }
   #contact(o, n, f) { const N = 96, b = o.down[n]; return b[Math.floor((((f + o.mid) % 1 + 1) % 1) * N) % N] }
   #plantFeet(dt, f0, mv, kw, cycle) {

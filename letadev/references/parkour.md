@@ -209,3 +209,15 @@ Measure first, change one thing at a time; two of our "optimisations" made it sl
 Free mode also plants feet: the last foot stays where it pushed until the leg is long, and before landing the front foot reaches for the spot it will stand on; the run continues from that foot.
 
 Every limb has a top speed (arms 17 rad/s, touching hands 24, legs 22, hands and feet 26). Exempting the limbs held by inverse kinematics gave snaps of 94° in one frame.
+
+## Steps that carry weight
+
+A sharp change of speed or direction needs a foot on the ground, or the figure looks like it runs on rails. Free mode plays these by itself:
+
+- **pivot** (stick more than 115° off at speed): the airborne foot lands ahead and scuffs, hips sink, the trunk leans away from the old direction, the body turns over that foot and pushes off. Turn towards the free leg so the legs never cross.
+- **halt** (stick released, below 3.4 m/s): one braking step, then the other foot closes to the standing pose. Both feet end exactly where the idle clip has them.
+- **hang**: hands go for the edge before the body arrives, the body sags on straight arms, one sole stops the swing on the wall, the other steps up and pushes.
+
+`drive.plant = [{ n, x, y, z, w, flat, yaw, tip, pole }]` pins an ankle in the world. Pin feet **after** every rotation of the whole body: ours were pinned before the lean and slid 34 cm; afterwards 0 to 4 cm. Measure the distance between ankle and target, a strip of pictures doesn't show it.
+
+Random thumbs rarely reverse or let go. Write a second test that does mostly that.
