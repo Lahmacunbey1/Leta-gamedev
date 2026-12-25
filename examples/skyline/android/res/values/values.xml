@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Akış Hattı</string>
+    <string name="old">Oyun için Android System WebView 89 veya daha yenisi gerekiyor. Play Store\'dan \"Android System WebView\" ve \"Chrome\" uygulamalarını güncelleyip yeniden aç.</string>
+    <color name="ink">#12181d</color>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

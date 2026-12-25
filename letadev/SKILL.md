@@ -143,6 +143,8 @@ Most of these don't do the work, they **show** the result, so that you look inst
 | `scripts/clip_extract.py` | Takes only the clips you need from a big pack and writes a small GLB |
 | `scripts/character_test.js` | Foot sliding, ground penetration, pops and frame pictures for `character.js` (Node, Playwright, `three`) |
 | `scripts/parkour_test.js` | Fixed and random rooftop courses for `parkour.js`: finished runs, hand contact, wall penetration, speed jumps, pops |
+| `scripts/mocap.py` | Turns recordings of the CMU archive into clips of the bundled skeleton; prints flight times against gravity |
+| `scripts/drape.py`, `scripts/drape_feel.mjs`, `scripts/drape_learn.py` | Clothes solved in Blender on recorded play, boiled down for the browser; prints the error on play they never saw |
 | `scripts/figure.py` | Dresses the mannequin (skin, clothes, shoes, bag) in Blender and bakes it for motion blur |
 | `scripts/contact_sheet.py` | All drawings at one size on one page: plain and look-alike ones stand out |
 | `scripts/plainness.py` | Share of empty surface per drawing, plainest first |

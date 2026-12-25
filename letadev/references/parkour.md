@@ -224,6 +224,10 @@ Random thumbs rarely reverse or let go. Write a second test that does mostly tha
 
 ## Cloth that is really simulated
 
+Two ways. `cloth.js` solves a coarse net live: light clothes, any character, ready in a minute. `drape.js` plays back what Blender solved: heavier work once, real folds, thousands of polygons for almost nothing at run time. For a hero character take the second.
+
+### Live net
+
 `assets/cloth.js` simulates a coarse net (shirt 18 x 8 points, each short leg 14 x 7) and lets the fine mesh follow it in the vertex shader. Costs about a quarter of a millisecond on a desktop core.
 
 - The skinned pose is the target, a soft spring pulls each net point to it: stiff near the seam, loose at the hem. Without the spring you need a perfect solver; with it cloth never explodes.
@@ -233,3 +237,35 @@ Random thumbs rarely reverse or let go. Write a second test that does mostly tha
 - Clothes worn over other clothes win the depth test by a few centimetres (`gl_Position.z` in the vertex shader). That hides the last poke-through for free.
 - Cut garments as clean lofted rings (`examples/freeline/garment.py`). Peeling them off a decimated body gives shreds.
 - Reset after every teleport.
+
+### Solved in Blender, mixed on the phone
+
+1. **Cut** the garment as a pattern on the bind pose, with real ease (4 to 8 cm of air at chest and thigh). A tube at body distance can't fold, whatever the solver does.
+2. **Record play**, not clips: run the game's own controller blind in node and write down every bone (`examples/skyline/cloth_play.mjs`). Cover starts, stops, turns both ways, every move, hanging, and idle.
+3. **Solve** with `scripts/drape.py` (Blender 5.3, XPBD Solver node). The body is a set of closed convex parts, one per bone, so a point that got inside knows which way is out. The classic Cloth modifier only sees contacts a few millimetres away: a running thigh passes straight through a trouser leg.
+4. **Reduce** with `scripts/drape_learn.py`: a few dozen shapes per garment, and how much of each to show, from how the body moves now and moved .05, .15 and .45 s ago.
+5. **Mix** with `assets/drape.js` in the vertex shader. `d.G[i].motion` tells how fast a garment rubs: feed it to the rustle sound.
+
+What decides the result:
+
+- **Judge on play it never saw.** `test: [episodes]` in the setup leaves some out. Our first network was 15 mm off on its lessons and 43 mm on new play, with 53 mm for no cloth motion at all: it had learned them by heart. A picture from a lesson looked perfect. The same network with every remedy below: 21 to 24 mm on its lessons, 31 to 33 mm on new play. Better, not solved; say so.
+- A **straight line first, a small network for the rest**, strong noise on the inputs and a mirrored copy of all play each took a part of that back. More kinds of play help more than a bigger network.
+- **Even out the bone weights of the cloth** (`even` in the setup, 3.5 cm). Taken from the nearest skin they jump by up to 40 % between neighbours at the shoulder, and there every small error of the network looks like a tear. The shapes put back what the smoother skinning moves, so no new simulation is needed; the script writes the weights into the .glb.
+- **Refine the posed cloth**, not the shift from the bind pose, and take the normals from it too. Pick neighbours on the same limb: the insides of two trouser legs touch in the bind pose, and mixing them rips the trousers open at the first stride.
+- **Count, don't look.** Paint skin, outside and inside of each garment in flat colours, render ten moves from six sides and count the wrong pixels. It told tears, poke-through and bad shading apart in a minute, after guesses had failed.
+- **Mix once per frame**: `Drape.load(THREE, mesh, url, renderer)` blends the shapes in a pass of a few thousand pixels, and picture and shadow read the result. Without the renderer every point reads all shapes twice.
+- Keep the last few centimetres safe at run time: capsules for forearms and hands (`d.solids`) push the cloth out whatever the network says.
+- Hems and sleeves get a small high-frequency shiver from air speed, only where the cloth stands away from the body. The network is too slow for flutter.
+- It knows nothing of walls and makes no fold it was never shown.
+
+## Recorded moves
+
+`scripts/mocap.py` turns takes of the CMU archive into clips of the bundled skeleton (`examples/skyline/moves.json` lists the takes for run, round-off, back flip, side flip, dive roll and more).
+
+- Measure the frame rate, don't believe the header: a body in the air falls with 9.81 m/s². Many takes marked 120 are 60.
+- Take the arc out of the flight and let the game put its own in. One recorded flip then fits any gap and drop.
+- The feet must face the way the body flies when they land, not at the end of the clip.
+
+## Reading a reference video
+
+Before copying a feel, measure it: strides per second, horizon height in the frame, share of the frame the body takes, how late the camera follows a jump, seconds per move, sRGB of sunlit and shaded ground, sky at three heights. Bring the picture to those numbers through your own tone map (invert it to get scene colours). "More realistic" is then a list of differences and no longer an opinion. Take pace, camera, light and kinds of set pieces; don't take another game's logos, recordings or exact map.

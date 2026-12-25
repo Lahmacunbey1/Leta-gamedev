@@ -10,7 +10,7 @@ A skill that takes games from a one-sentence request to a finished, carefully ma
 
 <sub>**Flow line.** [Watch the full video with sound](docs/video/flowline.mp4) (14 s).</sub>
 
-Everything in this showcase was made by Claude following the skill, in several rounds of looking and fixing. No bought or downloaded art; only the human bodies and their base clips come from the bundled CC0 packs. Source: [`examples/flowline`](examples/flowline), [`examples/ebbrock`](examples/ebbrock) (with models) and [`examples/rooftops`](examples/rooftops) (playable).
+Everything in this showcase was made by Claude following the skill, in several rounds of looking and fixing. No bought or downloaded art; only the human bodies and their clips come from elsewhere: the bundled CC0 packs and, for High roofs, the CMU motion archive. Source: [`examples/flowline`](examples/flowline), [`examples/ebbrock`](examples/ebbrock) (with models) and [`examples/rooftops`](examples/rooftops) (playable).
 
 ## Showcase
 
@@ -20,6 +20,9 @@ Vault, leap, slide, catch, wall run: the player only holds a direction. The runn
 
 ![Free line, the same rooftops as a game](docs/images/freeline.jpg)
 <sub>**Free line.** The film's rooftops as a free-roaming phone game: [`examples/freeline`](examples/freeline).</sub>
+
+![High roofs, runner in simulated clothes](docs/images/skyline.jpg)
+<sub>**High roofs.** Fourteen roofs, recorded human moves, clothes solved in Blender and mixed on the phone, with a script that packs it as an Android app: [`examples/skyline`](examples/skyline).</sub>
 
 A high drop turns into a roll, and the roll into the next stride.
 
@@ -63,7 +66,9 @@ The bundled mannequin, turned into Ebbrock's tide diver. A measurement showed th
 | [`assets/human.glb`](letadev/assets) | Skinned mannequin with 16 clips, 986 KB, CC0 |
 | [`assets/character.js`](letadev/assets/character.js) | Character controller for three.js: foot locking, stride warping, interruptible transitions, lean from acceleration |
 | [`assets/parkour.js`](letadev/assets/parkour.js) | Parkour on top of it: vault, climb, wall run, slide, leap, catch, drop, roll and six flips. With `human_parkour.glb` (14 clips, 919 KB, CC0) |
-| [`scripts/`](letadev/scripts) | 13 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
+| [`assets/drape.js`](letadev/assets/drape.js), [`cloth.js`](letadev/assets/cloth.js) | Clothes: solved in Blender and played back in the shader, or a light net solved live |
+| [`assets/layers.js`](letadev/assets/layers.js) | Living motion on top of clips: weight, breath, balance, gaze, no two strides alike |
+| [`scripts/`](letadev/scripts) | 17 tools that inspect clips, cut small GLBs, find stutter, make frame strips, view sound and more |
 
 The motion pack at a glance:
 
@@ -121,7 +126,7 @@ Then react in plain words: "it looks plain", "they all look alike", "it has no w
 
 - Flow line and Ebbrock were rendered in Blender, not in a game engine; the rooftops run in three.js. The GLB models carry plain colours; the painted unevenness you see in the pictures is a Blender material.
 - The controller was tested with one character on flat ground, in a desktop browser engine. Slopes and real phones weren't tested.
-- Parkour knows axis-aligned boxes only. No hanging, ladders, swinging, sideways wall runs, slopes or moving platforms yet.
+- Parkour knows axis-aligned boxes, plus straight slopes and bars to swing on. No ladders or moving platforms yet.
 - It doesn't stop arms from entering the body; the guides explain how to measure and fix that.
 - For Godot, Unity and Unreal there are guides, not ready code.
 - A skill raises the floor. It doesn't guarantee a perfect result from every prompt.
@@ -129,6 +134,7 @@ Then react in plain words: "it looks plain", "they all look alike", "it has no w
 ## Credits
 
 - Mannequin and clips (also the diver's body and run): [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [2](https://quaternius.com/packs/universalanimationlibrary2.html) by Quaternius, CC0.
+- Recorded moves in High roofs: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
 - Transition method: ["Dead Blending"](https://theorangeduck.com/page/dead-blending) by Daniel Holden.
 
 ## Licence

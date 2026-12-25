@@ -3,7 +3,7 @@ import numpy as np
 from mathutils.kdtree import KDTree
 prev0 = lambda V, n: range(len(V) - n, len(V))                                                     # the ring made last
 ss = lambda x: (lambda q: q * q * (3 - 2 * q))(np.clip(x, 0, 1))
-def shorts(P, D, names, top=1.035, crotch=.815, hem=.565, M=64, K=9, up=10, down=13):
+def shorts(P, D, names, top=1.035, crotch=.815, hem=.565, M=64, K=9, up=10, down=13, prof=None):
     ix = {n: i for i, n in enumerate(names)}; arm = D[:, [i for n, i in ix.items() if any(k in n for k in ('arm', 'hand', 'f_', 'thumb', 'shoulder'))]].sum(1); body = arm < .3
     def radius(c, y, a, side=0):                                                                  # how far the skin reaches from an axis, seen from every angle
         q = body & (np.abs(P[:, 1] - y) < .022) & ((P[:, 0] * side > -.004) if side else True); d = P[q][:, [0, 2]] - c; r = np.hypot(*d.T); b = np.arctan2(d[:, 1], d[:, 0]); w = np.cos(a[:, None] - b[None]); r = np.array([(r * np.where(k > .93, 1, 0) * k).max() for k in w]); r[r == 0] = np.median(r[r > 0])
@@ -19,7 +19,7 @@ def shorts(P, D, names, top=1.035, crotch=.815, hem=.565, M=64, K=9, up=10, down
     for side in (-1, 1):
         ring = [last + j for j in range(M // 2 + 1)] + seam if side < 0 else [last + j % M for j in range(M // 2, M + 1)] + seam[::-1]; T = np.array([V[i] for i in ring]); prev = ring; n = len(ring)
         for i in range(1, down + 1):
-            u = i / down; y = crotch + (hem - crotch) * u; q = body & (np.abs(P[:, 1] - y) < .022) & (P[:, 0] * side > .01); c = (P[q][:, [0, 2]].min(0) + P[q][:, [0, 2]].max(0)) / 2; a0 = np.unwrap(np.arctan2(T[:, 2] - c[1], T[:, 0] - c[0])); even = np.linspace(a0[0], a0[0] + np.sign(a0[-1] - a0[0]) * 2 * np.pi, n, endpoint=False); a = a0 * (1 - ss(u * 2.2)) + even * ss(u * 2.2); r = radius(c, y, a, side) + .016 + .034 * u ** .9
+            u = i / down; y = crotch + (hem - crotch) * u; yb = max(y, .155 if prof is None else .118); q = body & (np.abs(P[:, 1] - yb) < .022) & (P[:, 0] * side > .01); c = (P[q][:, [0, 2]].min(0) + P[q][:, [0, 2]].max(0)) / 2; a0 = np.unwrap(np.arctan2(T[:, 2] - c[1], T[:, 0] - c[0])); even = np.linspace(a0[0], a0[0] + np.sign(a0[-1] - a0[0]) * 2 * np.pi, n, endpoint=False); a = a0 * (1 - ss(u * 2.2)) + even * ss(u * 2.2); r = radius(c, yb, a, side) + (.016 + .034 * u ** .9 if prof is None else prof(u))
             X = np.stack([c[0] + r * np.cos(a), np.full(n, y), c[1] + r * np.sin(a)], 1); w = ss(i / 3.2); X = np.where(True, (T - [0, crotch - y, 0]) * (1 - w) + X * w, 0); X[:, 0] = side * np.maximum(side * X[:, 0], .004); ids = list(range(len(V), len(V) + n)); V += X.tolist(); F += [(prev[j], prev[(j + 1) % n], ids[(j + 1) % n], ids[j]) for j in range(n)]; prev = ids
         for up_, in_ in ((.002, .006), (.028, .007)): L = np.array([V[i] for i in prev0(V, n)]); L[:, [0, 2]] -= in_ * (L[:, [0, 2]] - c) / np.hypot(*(L[:, [0, 2]] - c).T)[:, None]; L[:, 1] += up_; ids = list(range(len(V), len(V) + n)); V += L.tolist(); F += [(prev[j], prev[(j + 1) % n], ids[(j + 1) % n], ids[j]) for j in range(n)]; prev = ids
     X = np.array([np.asarray(v, float) for v in V]); n0 = up * M + K; sd = np.zeros(len(X)); half = (len(X) - n0) // 2; sd[n0:n0 + half] = -1; sd[n0 + half:] = 1; W = np.zeros((len(X), D.shape[1])); kd = {}

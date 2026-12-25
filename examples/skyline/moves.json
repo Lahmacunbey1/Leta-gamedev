@@ -1,0 +1,13 @@
+[
+  {"name": "M_Run", "file": "127_08", "from": 12, "to": 85, "fps": 120, "loop": true},
+  {"name": "M_HopL", "file": "127_25", "from": 58, "to": 142, "fps": 120, "flight": [65, 128]},
+  {"name": "M_HopR", "file": "127_26", "from": 60, "to": 144, "fps": 120, "flight": [67, 131]},
+  {"name": "M_LeapL", "file": "49_05", "from": 42, "to": 116, "fps": 120, "flight": [49, 106], "mirror": true},
+  {"name": "M_LeapR", "file": "49_05", "from": 42, "to": 116, "fps": 120, "flight": [49, 106]},
+  {"name": "M_Back", "file": "87_04", "from": 113, "to": 162, "fps": 60, "flight": [119, 151], "heading": "back"},
+  {"name": "M_Front", "file": "87_04", "from": 113, "to": 162, "fps": 60, "flight": [119, 151], "heading": "back", "reverse": true},
+  {"name": "M_Side", "file": "90_08", "from": 196, "to": 242, "fps": 60, "flight": [204, 232], "settle": "landing"},
+  {"name": "M_Roundoff", "file": "88_05", "from": 1, "to": 60, "fps": 60},
+  {"name": "M_RoundBack", "file": "88_05", "from": 54, "to": 112, "fps": 60, "flight": [58, 96], "heading": "back"},
+  {"name": "M_Dive", "file": "127_24", "from": 58, "to": 236, "fps": 120, "flight": [68, 113]}
+]
